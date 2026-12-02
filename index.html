@@ -3,2629 +3,881 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Five Nights at Fredbear's - Security Shift</title>
-    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Creepster&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <title>Five Nights at Fredbear's - Lite Edition</title>
     <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            user-select: none;
-            -webkit-user-select: none;
-        }
-        html, body {
-            width: 100%;
-            height: 100%;
-            background-color: #050507;
-            color: #e2e8f0;
-            font-family: 'Share Tech Mono', monospace;
-            overflow: hidden;
-        }
-        #game-wrapper {
-            position: relative;
-            width: 100vw;
-            height: 100vh;
-            background: #000;
-            overflow: hidden;
-        }
-        canvas {
-            display: block;
-            width: 100%;
-            height: 100%;
-        }
-        /* CRT Scanline & Vignette Overlay */
-        .crt-overlay {
-            position: absolute;
-            inset: 0;
-            pointer-events: none;
-            z-index: 20;
-            background: 
-                radial-gradient(circle at center, transparent 58%, rgba(0, 0, 0, 0.72) 100%),
-                repeating-linear-gradient(
-                    0deg,
-                    rgba(0, 0, 0, 0.16) 0px,
-                    rgba(0, 0, 0, 0.16) 1px,
-                    transparent 1px,
-                    transparent 3px
-                );
-        }
-        /* UI Overlays */
-        .screen-overlay {
-            position: absolute;
-            inset: 0;
-            z-index: 30;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            padding: 3.5vh 4vw;
-            pointer-events: auto;
-        }
-        .hidden {
-            display: none !important;
-        }
-        .title-header h1 {
-            font-size: clamp(2rem, 5.2vw, 4.4rem);
-            line-height: 1.02;
-            letter-spacing: 0.06em;
-            color: #f8fafc;
-            text-shadow: 0 0 18px rgba(255, 255, 255, 0.25), 3px 3px 0px #7f1d1d;
-            text-transform: uppercase;
-        }
-        .title-subtitle {
-            margin-top: 8px;
-            font-size: clamp(0.85rem, 1.4vw, 1.1rem);
-            color: #94a3b8;
-            letter-spacing: 0.2em;
-        }
-        .menu-list {
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-            max-width: 380px;
-            margin-top: auto;
-            margin-bottom: auto;
-        }
-        .menu-btn {
-            background: rgba(15, 15, 20, 0.72);
-            border: 1px solid rgba(255, 255, 255, 0.16);
-            color: #f1f5f9;
-            font-family: 'Share Tech Mono', monospace;
-            font-size: clamp(1.1rem, 2vw, 1.55rem);
-            padding: 12px 20px;
-            text-align: left;
-            cursor: pointer;
-            transition: all 0.15s ease;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            border-radius: 4px;
-            backdrop-filter: blur(4px);
-        }
-        .menu-btn:hover {
-            background: rgba(185, 28, 28, 0.35);
-            border-color: #ef4444;
-            padding-left: 28px;
-            color: #fff;
-            box-shadow: 0 0 20px rgba(239, 68, 68, 0.3);
-        }
-        .menu-btn span.tag {
-            font-size: 0.85rem;
-            color: #fbbf24;
-        }
-        /* Custom Night Panel */
-        .custom-panel {
-            background: rgba(10, 10, 14, 0.92);
-            border: 2px solid #475569;
-            border-radius: 8px;
-            padding: 24px;
-            max-width: 820px;
-            width: 100%;
-            margin: auto;
-            box-shadow: 0 0 50px rgba(0, 0, 0, 0.95);
-        }
-        .ai-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-            gap: 16px;
-            margin: 20px 0;
-        }
-        .ai-card {
-            background: #14141c;
-            border: 1px solid #334155;
-            border-radius: 6px;
-            padding: 14px;
-            text-align: center;
-        }
-        .ai-card h3 {
-            font-size: 1.2rem;
-            margin-bottom: 4px;
-        }
-        .ai-card p {
-            font-size: 0.78rem;
-            color: #94a3b8;
-            margin-bottom: 12px;
-            min-height: 28px;
-        }
-        .ai-stepper {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 12px;
-        }
-        .step-btn {
-            width: 34px;
-            height: 34px;
-            background: #1e293b;
-            border: 1px solid #64748b;
-            color: #fff;
-            font-size: 1.2rem;
-            font-family: 'Share Tech Mono', monospace;
-            cursor: pointer;
-            border-radius: 4px;
-        }
-        .step-btn:hover {
-            background: #dc2626;
-            border-color: #f87171;
-        }
-        .ai-val {
-            font-size: 1.6rem;
-            font-weight: bold;
-            width: 36px;
-            color: #fbbf24;
-        }
-        .preset-row {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin-bottom: 18px;
-        }
-        .preset-btn {
-            background: #1e293b;
-            border: 1px solid #475569;
-            color: #cbd5e1;
-            padding: 6px 12px;
-            font-family: 'Share Tech Mono', monospace;
-            font-size: 0.85rem;
-            cursor: pointer;
-            border-radius: 4px;
-        }
-        .preset-btn:hover {
-            border-color: #fbbf24;
-            color: #fbbf24;
-        }
-        /* Camera Monitor Flip Bar */
-        #monitor-toggle-bar {
-            position: absolute;
-            bottom: 14px;
-            left: 50%;
-            transform: translateX(-50%);
-            z-index: 25;
-            width: min(540px, 76vw);
-            height: 44px;
-            background: rgba(30, 41, 59, 0.58);
-            border: 2px solid rgba(226, 232, 240, 0.55);
-            border-radius: 6px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 14px;
-            cursor: pointer;
-            transition: background 0.15s, border-color 0.15s, transform 0.1s;
-            backdrop-filter: blur(4px);
-        }
-        #monitor-toggle-bar:hover {
-            background: rgba(51, 65, 85, 0.85);
-            border-color: #ffffff;
-            transform: translateX(-50%) translateY(-2px);
-        }
-        #monitor-toggle-bar span {
-            font-size: 1.05rem;
-            letter-spacing: 0.16em;
-            color: #f8fafc;
-            font-weight: bold;
-        }
-        /* CCTV Map Overlay */
-        #cctv-ui {
-            position: absolute;
-            inset: 0;
-            z-index: 22;
-            pointer-events: none;
-        }
-        .cctv-map-box {
-            position: absolute;
-            bottom: 72px;
-            right: 26px;
-            width: min(390px, 44vw);
-            height: min(290px, 38vh);
-            pointer-events: auto;
-        }
-        .cam-btn {
-            position: absolute;
-            background: rgba(15, 23, 42, 0.9);
-            border: 2px solid #94a3b8;
-            color: #f8fafc;
-            font-family: 'Share Tech Mono', monospace;
-            font-size: clamp(0.65rem, 1vw, 0.82rem);
-            padding: 4px 7px;
-            cursor: pointer;
-            border-radius: 3px;
-            transition: all 0.1s;
-            text-align: center;
-            line-height: 1.05;
-        }
-        .cam-btn:hover {
-            border-color: #fff;
-            background: #334155;
-        }
-        .cam-btn.active {
-            background: #65a30d;
-            border-color: #ecfccb;
-            color: #052e16;
-            font-weight: bold;
-            box-shadow: 0 0 12px rgba(163, 230, 53, 0.7);
-        }
-        .cam-btn.alert {
-            border-color: #ef4444;
-            animation: camPulse 0.7s infinite alternate;
-        }
-        @keyframes camPulse {
-            from { box-shadow: 0 0 4px rgba(239, 68, 68, 0.4); }
-            to { box-shadow: 0 0 14px rgba(239, 68, 68, 0.95); }
-        }
-        /* Top-right controls */
-        .top-controls {
-            position: absolute;
-            top: 14px;
-            right: 18px;
-            z-index: 35;
-            display: flex;
-            gap: 8px;
-        }
-        .mini-btn {
-            background: rgba(15, 23, 42, 0.75);
-            border: 1px solid rgba(148, 163, 184, 0.4);
-            color: #cbd5e1;
-            font-family: 'Share Tech Mono', monospace;
-            font-size: 0.8rem;
-            padding: 6px 10px;
-            border-radius: 4px;
-            cursor: pointer;
-        }
-        .mini-btn:hover {
-            border-color: #fff;
-            color: #fff;
-        }
-        /* Mobile Panning Controls */
-        .pan-zone {
-            position: absolute;
-            top: 15%;
-            bottom: 18%;
-            width: 14%;
-            z-index: 18;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            opacity: 0.25;
-            transition: opacity 0.2s;
-            pointer-events: auto;
-        }
-        .pan-zone:hover {
-            opacity: 0.65;
-        }
-        #pan-left { left: 0; }
-        #pan-right { right: 0; }
+        *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none}
+        html,body{width:100%;height:100%;background:#050507;color:#e2e8f0;font-family:'Courier New',Courier,monospace;overflow:hidden}
+        #wrap{position:relative;width:100vw;height:100vh;background:#000;overflow:hidden}
+        canvas{display:block;width:100%;height:100%}
+        .overlay{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;justify-content:space-between;padding:3vh 4vw;pointer-events:auto}
+        .hidden{display:none!important}
+        h1{font-size:clamp(1.9rem,5vw,4.1rem);line-height:1.05;letter-spacing:.06em;color:#f8fafc;text-shadow:3px 3px 0 #7f1d1d;text-transform:uppercase}
+        .sub{margin-top:6px;font-size:clamp(.8rem,1.3vw,1rem);color:#94a3b8;letter-spacing:.18em}
+        .menu{display:flex;flex-direction:column;gap:10px;max-width:360px;margin:auto 0}
+        .btn{background:rgba(15,15,20,.82);border:1px solid rgba(255,255,255,.2);color:#f1f5f9;font-family:inherit;font-size:clamp(1rem,1.8vw,1.4rem);padding:11px 18px;text-align:left;cursor:pointer;display:flex;align-items:center;justify-content:space-between;border-radius:4px;transition:all .12s}
+        .btn:hover{background:rgba(185,28,28,.4);border-color:#ef4444;padding-left:24px;color:#fff}
+        .tag{font-size:.82rem;color:#fbbf24}
+        .panel{background:rgba(10,10,14,.95);border:2px solid #475569;border-radius:6px;padding:20px;max-width:780px;width:100%;margin:auto}
+        .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin:16px 0}
+        .card{background:#14141c;border:1px solid #334155;border-radius:5px;padding:12px;text-align:center}
+        .card h3{font-size:1.05rem;margin-bottom:4px}
+        .card p{font-size:.75rem;color:#94a3b8;margin-bottom:10px;min-height:28px}
+        .step{display:flex;align-items:center;justify-content:center;gap:10px}
+        .sbtn{width:32px;height:32px;background:#1e293b;border:1px solid #64748b;color:#fff;font-size:1.1rem;font-family:inherit;cursor:pointer;border-radius:4px}
+        .sbtn:hover{background:#dc2626;border-color:#f87171}
+        .val{font-size:1.45rem;font-weight:700;width:34px;color:#fbbf24}
+        .presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+        .pbtn{background:#1e293b;border:1px solid #475569;color:#cbd5e1;padding:5px 10px;font-family:inherit;font-size:.8rem;cursor:pointer;border-radius:4px}
+        .pbtn:hover{border-color:#fbbf24;color:#fbbf24}
+        #mon-bar{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);z-index:25;width:min(520px,76vw);height:42px;background:rgba(30,41,59,.72);border:2px solid rgba(226,232,240,.6);border-radius:5px;display:flex;align-items:center;justify-content:center;gap:12px;cursor:pointer}
+        #mon-bar:hover{background:rgba(51,65,85,.9);border-color:#fff}
+        #mon-bar span{font-size:1rem;letter-spacing:.14em;color:#f8fafc;font-weight:700}
+        #cctv-ui{position:absolute;inset:0;z-index:22;pointer-events:none}
+        .map-box{position:absolute;bottom:68px;right:24px;width:min(370px,44vw);height:min(275px,38vh);pointer-events:auto}
+        .cbtn{position:absolute;background:rgba(15,23,42,.92);border:2px solid #94a3b8;color:#f8fafc;font-family:inherit;font-size:clamp(.62rem,.95vw,.8rem);padding:3px 6px;cursor:pointer;border-radius:3px;text-align:center;line-height:1.05}
+        .cbtn:hover{border-color:#fff;background:#334155}
+        .cbtn.active{background:#65a30d;border-color:#ecfccb;color:#052e16;font-weight:700}
+        .cbtn.alert{border-color:#ef4444;box-shadow:0 0 10px rgba(239,68,68,.85)}
+        .top-bar{position:absolute;top:14px;right:18px;z-index:35;display:flex;gap:8px}
+        .mbtn{background:rgba(15,23,42,.82);border:1px solid rgba(148,163,184,.45);color:#cbd5e1;font-family:inherit;font-size:.78rem;padding:6px 10px;border-radius:4px;cursor:pointer}
+        .mbtn:hover{border-color:#fff;color:#fff}
+        .pan{position:absolute;top:15%;bottom:18%;width:14%;z-index:18;display:flex;align-items:center;justify-content:center;opacity:.25;cursor:pointer}
+        .pan:hover{opacity:.65}
     </style>
 </head>
 <body>
-    <div id="game-wrapper">
-        <canvas id="gameCanvas"></canvas>
-        <div class="crt-overlay"></div>
+<div id="wrap">
+    <canvas id="c"></canvas>
 
-        <!-- Top Utility Controls -->
-        <div class="top-controls">
-            <button id="btn-mute" class="mini-btn" title="Toggle Audio">🔊 AUDIO: ON</button>
-            <button id="btn-quit" class="mini-btn hidden" title="Return to Menu">✕ MENU</button>
-        </div>
+    <div class="top-bar">
+        <button id="btn-mute" class="mbtn">AUDIO: ON</button>
+        <button id="btn-quit" class="mbtn hidden">MENU</button>
+    </div>
 
-        <!-- Panning Edges for Office View -->
-        <div id="pan-left" class="pan-zone hidden">
-            <span style="font-size: 2rem; color: #fff; text-shadow: 0 0 8px #000;">◀</span>
-        </div>
-        <div id="pan-right" class="pan-zone hidden">
-            <span style="font-size: 2rem; color: #fff; text-shadow: 0 0 8px #000;">▶</span>
-        </div>
+    <div id="pan-l" class="pan hidden" style="left:0"><span style="font-size:2rem;color:#fff">&lt;</span></div>
+    <div id="pan-r" class="pan hidden" style="right:0"><span style="font-size:2rem;color:#fff">&gt;</span></div>
 
-        <!-- Monitor Flip Bar -->
-        <div id="monitor-toggle-bar" class="hidden">
-            <span>▲</span>
-            <span id="monitor-bar-text">OPEN SECURITY MONITOR [SPACE / S]</span>
-            <span>▲</span>
-        </div>
+    <div id="mon-bar" class="hidden">
+        <span>^</span><span id="mon-txt">OPEN SECURITY MONITOR [SPACE / S]</span><span>^</span>
+    </div>
 
-        <!-- CCTV Camera Selector Overlay -->
-        <div id="cctv-ui" class="hidden">
-            <div class="cctv-map-box" id="cctv-map-container">
-                <svg viewBox="0 0 360 270" style="width:100%; height:100%; filter: drop-shadow(0 0 6px rgba(0,0,0,0.9));">
-                    <!-- Facility Floorplan Blueprint Lines -->
-                    <g stroke="rgba(226,232,240,0.65)" stroke-width="2" fill="rgba(15,23,42,0.45)">
-                        <!-- Show Stage -->
-                        <rect x="115" y="10" width="110" height="42" />
-                        <!-- Main Dining Hall -->
-                        <rect x="85" y="52" width="170" height="90" />
-                        <!-- Backstage -->
-                        <rect x="15" y="62" width="70" height="55" />
-                        <!-- Pirate Cove -->
-                        <rect x="25" y="125" width="60" height="50" />
-                        <!-- Kitchen -->
-                        <rect x="265" y="110" width="80" height="65" />
-                        <!-- West Hall -->
-                        <rect x="105" y="142" width="32" height="95" />
-                        <!-- Supply Closet -->
-                        <rect x="65" y="185" width="40" height="40" />
-                        <!-- East Hall -->
-                        <rect x="205" y="142" width="32" height="95" />
-                        <!-- Security Office -->
-                        <rect x="145" y="195" width="52" height="42" stroke="#38bdf8" fill="rgba(14,116,144,0.35)" />
-                    </g>
-                    <!-- Doorways connectors -->
-                    <line x1="137" y1="216" x2="145" y2="216" stroke="#ef4444" stroke-width="3" />
-                    <line x1="197" y1="216" x2="205" y2="216" stroke="#ef4444" stroke-width="3" />
-                    <text x="171" y="220" fill="#38bdf8" font-size="10" text-anchor="middle" font-family="Share Tech Mono">YOU</text>
-                </svg>
-
-                <!-- Camera Buttons positioned over floorplan -->
-                <button class="cam-btn active" data-cam="CAM_1A" style="top: 6%; left: 38%;">CAM 1A<br>STAGE</button>
-                <button class="cam-btn" data-cam="CAM_1B" style="top: 26%; left: 39%;">CAM 1B<br>DINING</button>
-                <button class="cam-btn" data-cam="CAM_5" style="top: 26%; left: 4%;">CAM 5<br>PARTS</button>
-                <button class="cam-btn" data-cam="CAM_1C" style="top: 50%; left: 6%;">CAM 1C<br>COVE</button>
-                <button class="cam-btn" data-cam="CAM_6" style="top: 46%; left: 76%;">CAM 6<br>KITCHEN</button>
-                <button class="cam-btn" data-cam="CAM_2A" style="top: 58%; left: 26%;">CAM 2A<br>W.HALL</button>
-                <button class="cam-btn" data-cam="CAM_3" style="top: 71%; left: 14%;">CAM 3<br>CLOSET</button>
-                <button class="cam-btn" data-cam="CAM_2B" style="top: 78%; left: 26%;">CAM 2B<br>W.CRNR</button>
-                <button class="cam-btn" data-cam="CAM_4A" style="top: 58%; left: 56%;">CAM 4A<br>E.HALL</button>
-                <button class="cam-btn" data-cam="CAM_4B" style="top: 78%; left: 56%;">CAM 4B<br>E.CRNR</button>
-            </div>
-        </div>
-
-        <!-- TITLE MENU OVERLAY -->
-        <div id="title-screen" class="screen-overlay">
-            <div class="title-header">
-                <h1>Five Nights<br>at Fredbear's</h1>
-                <div class="title-subtitle">NIGHT WATCH SECURITY TERMINAL // REV 1.987</div>
-            </div>
-
-            <div class="menu-list" id="main-menu-buttons">
-                <button class="menu-btn" id="btn-new-game">
-                    <span>NEW GAME</span>
-                    <span class="tag">NIGHT 1</span>
-                </button>
-                <button class="menu-btn" id="btn-continue">
-                    <span>CONTINUE</span>
-                    <span class="tag" id="continue-night-label">NIGHT 1</span>
-                </button>
-                <button class="menu-btn" id="btn-night-6">
-                    <span>6TH NIGHT</span>
-                    <span class="tag">OVERTIME</span>
-                </button>
-                <button class="menu-btn" id="btn-custom-night">
-                    <span>CUSTOM NIGHT</span>
-                    <span class="tag">AI EDITOR</span>
-                </button>
-            </div>
-
-            <div style="display:flex; justify-content:space-between; align-items:flex-end; font-size:0.85rem; color:#64748b;">
-                <div>CONTROLS: [MOUSE] Pan & Click • [A/D] Left/Right Door • [Q/E] Lights • [SPACE] Cameras</div>
-                <div id="stars-display" style="color:#fbbf24; font-size:1.2rem; letter-spacing:4px;"></div>
-            </div>
-        </div>
-
-        <!-- CUSTOM NIGHT CONFIGURATION OVERLAY -->
-        <div id="custom-night-screen" class="screen-overlay hidden" style="background: rgba(5,5,8,0.88);">
-            <div class="custom-panel">
-                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #334155; padding-bottom:12px;">
-                    <h2 style="font-size:1.8rem; color:#f8fafc;">CUSTOM NIGHT // AI DIFFICULTY (0 - 20)</h2>
-                    <button id="btn-close-custom" class="mini-btn">✕ BACK</button>
-                </div>
-
-                <div class="ai-grid">
-                    <div class="ai-card">
-                        <h3 style="color:#d97706;">FREDBEAR (BEAR)</h3>
-                        <p>Approaches East Hallway. Hides in shadows; watch right corner.</p>
-                        <div class="ai-stepper">
-                            <button class="step-btn" data-ai="bear" data-delta="-1">-</button>
-                            <span class="ai-val" id="val-bear">5</span>
-                            <button class="step-btn" data-ai="bear" data-delta="1">+</button>
-                        </div>
-                    </div>
-                    <div class="ai-card">
-                        <h3 style="color:#818cf8;">BONNIE (BUNNY)</h3>
-                        <p>Aggressive left-side roamer. Check Left Door light before closing.</p>
-                        <div class="ai-stepper">
-                            <button class="step-btn" data-ai="bunny" data-delta="-1">-</button>
-                            <span class="ai-val" id="val-bunny">5</span>
-                            <button class="step-btn" data-ai="bunny" data-delta="1">+</button>
-                        </div>
-                    </div>
-                    <div class="ai-card">
-                        <h3 style="color:#facc15;">CHICA (BIRD)</h3>
-                        <p>Approaches Right Hallway & raids Kitchen. Check Right Light.</p>
-                        <div class="ai-stepper">
-                            <button class="step-btn" data-ai="bird" data-delta="-1">-</button>
-                            <span class="ai-val" id="val-bird">5</span>
-                            <button class="step-btn" data-ai="bird" data-delta="1">+</button>
-                        </div>
-                    </div>
-                    <div class="ai-card">
-                        <h3 style="color:#f87171;">FOXY (FOX)</h3>
-                        <p>Pirate Cove sprinter. Monitor periodically; close Left Door fast!</p>
-                        <div class="ai-stepper">
-                            <button class="step-btn" data-ai="fox" data-delta="-1">-</button>
-                            <span class="ai-val" id="val-fox">5</span>
-                            <button class="step-btn" data-ai="fox" data-delta="1">+</button>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="preset-row">
-                    <span style="color:#94a3b8; align-self:center; margin-right:6px;">PRESETS:</span>
-                    <button class="preset-btn" data-preset="0,0,0,0">ALL ZERO (0/0/0/0)</button>
-                    <button class="preset-btn" data-preset="5,7,7,4">STANDARD (5/7/7/4)</button>
-                    <button class="preset-btn" data-preset="10,12,12,10">NIGHTMARE (10/12/12/10)</button>
-                    <button class="preset-btn" data-preset="20,20,20,20" style="border-color:#ef4444; color:#fca5a5;">4/20 MODE (20/20/20/20)</button>
-                </div>
-
-                <div style="display:flex; justify-content:flex-end;">
-                    <button class="menu-btn" id="btn-start-custom" style="width:auto; padding:12px 32px; background:#991b1b; border-color:#f87171;">
-                        <span>START SHIFT ▶</span>
-                    </button>
-                </div>
-            </div>
+    <div id="cctv-ui" class="hidden">
+        <div class="map-box">
+            <svg viewBox="0 0 360 270" style="width:100%;height:100%">
+                <g stroke="rgba(226,232,240,.65)" stroke-width="2" fill="rgba(15,23,42,.5)">
+                    <rect x="115" y="10" width="110" height="42"/>
+                    <rect x="85" y="52" width="170" height="90"/>
+                    <rect x="15" y="62" width="70" height="55"/>
+                    <rect x="25" y="125" width="60" height="50"/>
+                    <rect x="265" y="110" width="80" height="65"/>
+                    <rect x="105" y="142" width="32" height="95"/>
+                    <rect x="65" y="185" width="40" height="40"/>
+                    <rect x="205" y="142" width="32" height="95"/>
+                    <rect x="145" y="195" width="52" height="42" stroke="#38bdf8" fill="rgba(14,116,144,.4)"/>
+                </g>
+                <line x1="137" y1="216" x2="145" y2="216" stroke="#ef4444" stroke-width="3"/>
+                <line x1="197" y1="216" x2="205" y2="216" stroke="#ef4444" stroke-width="3"/>
+                <text x="171" y="220" fill="#38bdf8" font-size="10" text-anchor="middle" font-family="Courier New">YOU</text>
+            </svg>
+            <button class="cbtn active" data-cam="CAM_1A" style="top:6%;left:38%">CAM 1A<br>STAGE</button>
+            <button class="cbtn" data-cam="CAM_1B" style="top:26%;left:39%">CAM 1B<br>DINING</button>
+            <button class="cbtn" data-cam="CAM_5" style="top:26%;left:4%">CAM 5<br>PARTS</button>
+            <button class="cbtn" data-cam="CAM_1C" style="top:50%;left:6%">CAM 1C<br>COVE</button>
+            <button class="cbtn" data-cam="CAM_6" style="top:46%;left:76%">CAM 6<br>KITCHEN</button>
+            <button class="cbtn" data-cam="CAM_2A" style="top:58%;left:26%">CAM 2A<br>W.HALL</button>
+            <button class="cbtn" data-cam="CAM_3" style="top:71%;left:14%">CAM 3<br>CLOSET</button>
+            <button class="cbtn" data-cam="CAM_2B" style="top:78%;left:26%">CAM 2B<br>W.CRNR</button>
+            <button class="cbtn" data-cam="CAM_4A" style="top:58%;left:56%">CAM 4A<br>E.HALL</button>
+            <button class="cbtn" data-cam="CAM_4B" style="top:78%;left:56%">CAM 4B<br>E.CRNR</button>
         </div>
     </div>
 
-    <script>
-    /**
-     * Five Nights at Fredbear's - Single-File HTML5 Canvas & Web Audio Survival Horror Game
-     */
-    (function() {
-        'use strict';
+    <div id="title-ui" class="overlay">
+        <div>
+            <h1>Five Nights<br>at Fredbear's</h1>
+            <div class="sub">LITE SECURITY TERMINAL // ZERO-DEPENDENCY BUILD</div>
+        </div>
+        <div class="menu">
+            <button class="btn" id="btn-new"><span>NEW GAME</span><span class="tag">NIGHT 1</span></button>
+            <button class="btn" id="btn-cont"><span>CONTINUE</span><span class="tag" id="cont-lbl">NIGHT 1</span></button>
+            <button class="btn" id="btn-n6"><span>6TH NIGHT</span><span class="tag">OVERTIME</span></button>
+            <button class="btn" id="btn-cust"><span>CUSTOM NIGHT</span><span class="tag">AI 0-20</span></button>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;font-size:.82rem;color:#64748b">
+            <div>[MOUSE/ARROWS] Pan | [A/D] Doors | [Q/E] Lights | [SPACE/S] Cameras</div>
+            <div id="stars" style="color:#fbbf24;font-size:1.2rem;letter-spacing:4px"></div>
+        </div>
+    </div>
 
-        // ==========================================
-        // 1. WEB AUDIO SYNTHESIZER (HORROR & SFX)
-        // ==========================================
-        class HorrorAudioEngine {
-            constructor() {
-                this.ctx = null;
-                this.muted = false;
-                this.fanGain = null;
-                this.lightBuzzGain = null;
-                this.staticGain = null;
-                this.musicBoxTimer = null;
-                this.noiseBuffer = null;
-            }
+    <div id="cust-ui" class="overlay hidden" style="background:rgba(5,5,8,.92)">
+        <div class="panel">
+            <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;padding-bottom:10px">
+                <h2 style="font-size:1.5rem;color:#f8fafc">CUSTOM NIGHT // AI DIFFICULTY (0-20)</h2>
+                <button id="btn-back" class="mbtn">BACK</button>
+            </div>
+            <div class="grid">
+                <div class="card">
+                    <h3 style="color:#d97706">FREDBEAR</h3>
+                    <p>East Hallway stalker. Watch right corner.</p>
+                    <div class="step">
+                        <button class="sbtn" data-ai="bear" data-d="-1">-</button>
+                        <span class="val" id="v-bear">5</span>
+                        <button class="sbtn" data-ai="bear" data-d="1">+</button>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3 style="color:#818cf8">BONNIE</h3>
+                    <p>West path & closet roamer. Check Left Light.</p>
+                    <div class="step">
+                        <button class="sbtn" data-ai="bunny" data-d="-1">-</button>
+                        <span class="val" id="v-bunny">5</span>
+                        <button class="sbtn" data-ai="bunny" data-d="1">+</button>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3 style="color:#facc15">CHICA</h3>
+                    <p>East path & Kitchen clatter. Check Right Light.</p>
+                    <div class="step">
+                        <button class="sbtn" data-ai="bird" data-d="-1">-</button>
+                        <span class="val" id="v-bird">5</span>
+                        <button class="sbtn" data-ai="bird" data-d="1">+</button>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3 style="color:#f87171">FOXY</h3>
+                    <p>Pirate Cove sprinter. Close Left Door fast!</p>
+                    <div class="step">
+                        <button class="sbtn" data-ai="fox" data-d="-1">-</button>
+                        <span class="val" id="v-fox">5</span>
+                        <button class="sbtn" data-ai="fox" data-d="1">+</button>
+                    </div>
+                </div>
+            </div>
+            <div class="presets">
+                <span style="color:#94a3b8;align-self:center">PRESETS:</span>
+                <button class="pbtn" data-p="0,0,0,0">0/0/0/0</button>
+                <button class="pbtn" data-p="5,7,7,4">STANDARD (5/7/7/4)</button>
+                <button class="pbtn" data-p="10,12,12,10">HARD (10/12/12/10)</button>
+                <button class="pbtn" data-p="20,20,20,20" style="border-color:#ef4444;color:#fca5a5">4/20 MODE</button>
+            </div>
+            <div style="display:flex;justify-content:flex-end">
+                <button class="btn" id="btn-go-cust" style="width:auto;padding:10px 26px;background:#991b1b;border-color:#f87171">
+                    <span>START SHIFT &gt;</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
 
-            init() {
-                if (this.ctx) {
-                    if (this.ctx.state === 'suspended') this.ctx.resume();
-                    return;
-                }
-                const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                this.ctx = new AudioCtx();
+<script>
+(() => {
+    'use strict';
 
-                // Create shared 2-second white/pink noise buffer
-                const sr = this.ctx.sampleRate;
-                this.noiseBuffer = this.ctx.createBuffer(1, sr * 2, sr);
-                const data = this.noiseBuffer.getChannelData(0);
-                let b0 = 0, b1 = 0, b2 = 0;
-                for (let i = 0; i < data.length; i++) {
-                    const white = Math.random() * 2 - 1;
-                    b0 = 0.997 * b0 + white * 0.029;
-                    b1 = 0.985 * b1 + white * 0.032;
-                    b2 = 0.950 * b2 + white * 0.048;
-                    data[i] = (b0 + b1 + b2 + white * 0.18) * 0.5;
-                }
+    // 1. COMPACT ZERO-DEPENDENCY WEB AUDIO ENGINE
+    const SFX = {
+        ctx: null, muted: false, fanG: null, buzzG: null, statG: null, boxId: null, noise: null,
+        init() {
+            if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+            const AC = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AC();
+            const sr = this.ctx.sampleRate;
+            this.noise = this.ctx.createBuffer(1, sr, sr);
+            const d = this.noise.getChannelData(0);
+            for (let i = 0; i < sr; i++) d[i] = (Math.random() * 2 - 1) * 0.45;
 
-                // Continuous Desk Fan Hum
-                const fanOsc = this.ctx.createOscillator();
-                fanOsc.type = 'sawtooth';
-                fanOsc.frequency.value = 58;
-                const fanFilter = this.ctx.createBiquadFilter();
-                fanFilter.type = 'lowpass';
-                fanFilter.frequency.value = 140;
-                this.fanGain = this.ctx.createGain();
-                this.fanGain.gain.value = 0;
-                fanOsc.connect(fanFilter);
-                fanFilter.connect(this.fanGain);
-                this.fanGain.connect(this.ctx.destination);
-                fanOsc.start();
+            const mkLoop = (type, freq, fType, fFreq) => {
+                const o = this.ctx.createOscillator(), f = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
+                o.type = type; o.frequency.value = freq; f.type = fType; f.frequency.value = fFreq; g.gain.value = 0;
+                o.connect(f); f.connect(g); g.connect(this.ctx.destination); o.start();
+                return g;
+            };
+            this.fanG = mkLoop('sawtooth', 56, 'lowpass', 135);
+            this.buzzG = mkLoop('sawtooth', 120, 'bandpass', 240);
 
-                // Hallway Fluorescent Light Buzz (120Hz hum)
-                const buzzOsc = this.ctx.createOscillator();
-                buzzOsc.type = 'sawtooth';
-                buzzOsc.frequency.value = 120;
-                const buzzFilter = this.ctx.createBiquadFilter();
-                buzzFilter.type = 'bandpass';
-                buzzFilter.frequency.value = 240;
-                this.lightBuzzGain = this.ctx.createGain();
-                this.lightBuzzGain.gain.value = 0;
-                buzzOsc.connect(buzzFilter);
-                buzzFilter.connect(this.lightBuzzGain);
-                this.lightBuzzGain.connect(this.ctx.destination);
-                buzzOsc.start();
-
-                // Camera CRT Static Loop
-                const staticSrc = this.ctx.createBufferSource();
-                staticSrc.buffer = this.noiseBuffer;
-                staticSrc.loop = true;
-                const staticFilter = this.ctx.createBiquadFilter();
-                staticFilter.type = 'bandpass';
-                staticFilter.frequency.value = 1800;
-                this.staticGain = this.ctx.createGain();
-                this.staticGain.gain.value = 0;
-                staticSrc.connect(staticFilter);
-                staticFilter.connect(this.staticGain);
-                this.staticGain.connect(this.ctx.destination);
-                staticSrc.start();
-            }
-
-            setMute(mute) {
-                this.muted = mute;
-                if (this.muted && this.ctx) {
-                    this.setAmbience(false, false, false);
-                    this.stopMusicBox();
-                }
-            }
-
-            setAmbience(fanOn, lightOn, camOn) {
-                if (!this.ctx) return;
-                const now = this.ctx.currentTime;
-                const mult = this.muted ? 0 : 1;
-                this.fanGain.gain.setTargetAtTime(fanOn ? 0.045 * mult : 0, now, 0.08);
-                this.lightBuzzGain.gain.setTargetAtTime(lightOn ? 0.032 * mult : 0, now, 0.04);
-                this.staticGain.gain.setTargetAtTime(camOn ? 0.038 * mult : 0, now, 0.05);
-            }
-
-            playDoorSlam() {
-                if (this.muted) return;
-                this.init();
-                const now = this.ctx.currentTime;
-                // Heavy metallic thud
-                const osc = this.ctx.createOscillator();
-                const gain = this.ctx.createGain();
-                osc.type = 'triangle';
-                osc.frequency.setValueAtTime(140, now);
-                osc.frequency.exponentialRampToValueAtTime(32, now + 0.28);
-                gain.gain.setValueAtTime(0.35, now);
-                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
-                osc.connect(gain);
-                gain.connect(this.ctx.destination);
-                osc.start(now);
-                osc.stop(now + 0.34);
-
-                // Mechanical clank burst
-                this.playNoiseBurst(0.18, 600, 0.22);
-            }
-
-            playErrorBeep() {
-                if (this.muted) return;
-                this.init();
-                const now = this.ctx.currentTime;
-                const osc = this.ctx.createOscillator();
-                const gain = this.ctx.createGain();
-                osc.type = 'square';
-                osc.frequency.setValueAtTime(150, now);
-                osc.frequency.setValueAtTime(110, now + 0.08);
-                gain.gain.setValueAtTime(0.12, now);
-                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-                osc.connect(gain);
-                gain.connect(this.ctx.destination);
-                osc.start(now);
-                osc.stop(now + 0.2);
-            }
-
-            playCameraBlip() {
-                if (this.muted) return;
-                this.init();
-                const now = this.ctx.currentTime;
-                const osc = this.ctx.createOscillator();
-                const gain = this.ctx.createGain();
-                osc.type = 'sine';
-                osc.frequency.setValueAtTime(920, now);
-                osc.frequency.exponentialRampToValueAtTime(420, now + 0.06);
-                gain.gain.setValueAtTime(0.12, now);
-                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
-                osc.connect(gain);
-                gain.connect(this.ctx.destination);
-                osc.start(now);
-                osc.stop(now + 0.08);
-                this.playNoiseBurst(0.1, 2400, 0.14);
-            }
-
-            playMonitorFlip(opening) {
-                if (this.muted) return;
-                this.init();
-                const now = this.ctx.currentTime;
-                const osc = this.ctx.createOscillator();
-                const gain = this.ctx.createGain();
-                osc.type = 'triangle';
-                osc.frequency.setValueAtTime(opening ? 220 : 480, now);
-                osc.frequency.exponentialRampToValueAtTime(opening ? 520 : 190, now + 0.12);
-                gain.gain.setValueAtTime(0.14, now);
-                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-                osc.connect(gain);
-                gain.connect(this.ctx.destination);
-                osc.start(now);
-                osc.stop(now + 0.15);
-            }
-
-            playNoseHonk() {
-                if (this.muted) return;
-                this.init();
-                const now = this.ctx.currentTime;
-                const osc = this.ctx.createOscillator();
-                const gain = this.ctx.createGain();
-                osc.type = 'sine';
-                osc.frequency.setValueAtTime(540, now);
-                osc.frequency.exponentialRampToValueAtTime(340, now + 0.14);
-                gain.gain.setValueAtTime(0.24, now);
-                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-                osc.connect(gain);
-                gain.connect(this.ctx.destination);
-                osc.start(now);
-                osc.stop(now + 0.17);
-            }
-
-            playFootsteps(pan = 0) {
-                if (this.muted) return;
-                this.init();
-                [0, 0.18, 0.36].forEach((offset, idx) => {
-                    setTimeout(() => {
-                        if (this.muted) return;
-                        const now = this.ctx.currentTime;
-                        const osc = this.ctx.createOscillator();
-                        const gain = this.ctx.createGain();
-                        osc.type = 'sine';
-                        osc.frequency.setValueAtTime(85 - idx * 8, now);
-                        osc.frequency.exponentialRampToValueAtTime(28, now + 0.12);
-                        gain.gain.setValueAtTime(0.18, now);
-                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-                        osc.connect(gain);
-                        gain.connect(this.ctx.destination);
-                        osc.start(now);
-                        osc.stop(now + 0.15);
-                    }, offset * 1000);
-                });
-            }
-
-            playKitchenClatter() {
-                if (this.muted) return;
-                this.init();
-                [0, 0.14, 0.32].forEach((delay) => {
-                    setTimeout(() => {
-                        if (this.muted) return;
-                        const now = this.ctx.currentTime;
-                        const osc = this.ctx.createOscillator();
-                        const gain = this.ctx.createGain();
-                        osc.type = 'square';
-                        osc.frequency.setValueAtTime(320 + Math.random() * 480, now);
-                        osc.frequency.exponentialRampToValueAtTime(110, now + 0.12);
-                        gain.gain.setValueAtTime(0.09, now);
-                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-                        osc.connect(gain);
-                        gain.connect(this.ctx.destination);
-                        osc.start(now);
-                        osc.stop(now + 0.15);
-                    }, delay * 1000);
-                });
-            }
-
-            playFoxyKnock() {
-                if (this.muted) return;
-                this.init();
-                [0, 0.16, 0.32, 0.52].forEach((delay) => {
-                    setTimeout(() => {
-                        if (this.muted) return;
-                        this.playDoorSlam();
-                    }, delay * 1000);
-                });
-            }
-
-            playPowerDown() {
-                if (this.muted) return;
-                this.init();
-                const now = this.ctx.currentTime;
-                const osc = this.ctx.createOscillator();
-                const gain = this.ctx.createGain();
-                osc.type = 'sawtooth';
-                osc.frequency.setValueAtTime(260, now);
-                osc.frequency.exponentialRampToValueAtTime(36, now + 1.4);
-                gain.gain.setValueAtTime(0.22, now);
-                gain.gain.exponentialRampToValueAtTime(0.001, now + 1.45);
-                osc.connect(gain);
-                gain.connect(this.ctx.destination);
-                osc.start(now);
-                osc.stop(now + 1.5);
-            }
-
-            startMusicBox() {
-                if (this.muted) return;
-                this.init();
-                this.stopMusicBox();
-                // Toreador March melody notes (Hz)
-                const notes = [
-                    392, 440, 392, 330, 330, 330, 330, 293.66, 330, 349.23, 293.66,
-                    392, 330, 261.63, 293.66, 220, 246.94, 261.63
-                ];
-                let step = 0;
-                this.musicBoxTimer = setInterval(() => {
-                    if (this.muted) return;
-                    const freq = notes[step % notes.length];
-                    step++;
-                    const now = this.ctx.currentTime;
-                    const osc = this.ctx.createOscillator();
-                    const gain = this.ctx.createGain();
-                    osc.type = 'sine';
-                    osc.frequency.setValueAtTime(freq * 2, now);
-                    gain.gain.setValueAtTime(0.14, now);
-                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
-                    osc.connect(gain);
-                    gain.connect(this.ctx.destination);
-                    osc.start(now);
-                    osc.stop(now + 0.38);
-                }, 410);
-            }
-
-            stopMusicBox() {
-                if (this.musicBoxTimer) {
-                    clearInterval(this.musicBoxTimer);
-                    this.musicBoxTimer = null;
-                }
-            }
-
-            playJumpscare() {
-                if (this.muted) return;
-                this.init();
-                this.stopMusicBox();
-                const now = this.ctx.currentTime;
-
-                // Piercing dual-oscillator dissonant animatronic shriek
-                [195, 211, 580, 845].forEach((baseFreq, i) => {
-                    const osc = this.ctx.createOscillator();
-                    const gain = this.ctx.createGain();
-                    osc.type = i % 2 === 0 ? 'sawtooth' : 'square';
-                    osc.frequency.setValueAtTime(baseFreq, now);
-                    osc.frequency.linearRampToValueAtTime(baseFreq * 1.45, now + 0.15);
-                    osc.frequency.linearRampToValueAtTime(baseFreq * 0.85, now + 0.65);
-                    osc.frequency.linearRampToValueAtTime(baseFreq * 1.35, now + 1.15);
-
-                    gain.gain.setValueAtTime(0.22, now);
-                    gain.gain.setValueAtTime(0.22, now + 0.95);
-                    gain.gain.exponentialRampToValueAtTime(0.001, now + 1.3);
-
-                    osc.connect(gain);
-                    gain.connect(this.ctx.destination);
-                    osc.start(now);
-                    osc.stop(now + 1.35);
-                });
-
-                this.playNoiseBurst(1.25, 1400, 0.38);
-            }
-
-            play6AMChime() {
-                if (this.muted) return;
-                this.init();
-                this.stopMusicBox();
-                // Westminster Grandfather Clock Chimes + Cheer
-                const chimeNotes = [329.63, 261.63, 293.66, 196.00, 196.00, 293.66, 329.63, 261.63];
-                chimeNotes.forEach((freq, idx) => {
-                    setTimeout(() => {
-                        if (this.muted) return;
-                        const now = this.ctx.currentTime;
-                        const osc = this.ctx.createOscillator();
-                        const gain = this.ctx.createGain();
-                        osc.type = 'sine';
-                        osc.frequency.setValueAtTime(freq, now);
-                        gain.gain.setValueAtTime(0.24, now);
-                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
-                        osc.connect(gain);
-                        gain.connect(this.ctx.destination);
-                        osc.start(now);
-                        osc.stop(now + 0.9);
-                    }, idx * 520);
-                });
-            }
-
-            playNoiseBurst(duration, centerFreq, volume) {
-                if (!this.ctx || !this.noiseBuffer || this.muted) return;
-                const now = this.ctx.currentTime;
-                const src = this.ctx.createBufferSource();
-                src.buffer = this.noiseBuffer;
-                const filter = this.ctx.createBiquadFilter();
-                filter.type = 'bandpass';
-                filter.frequency.value = centerFreq;
-                const gain = this.ctx.createGain();
-                gain.gain.setValueAtTime(volume, now);
-                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-                src.connect(filter);
-                filter.connect(gain);
-                gain.connect(this.ctx.destination);
-                src.start(now);
-                src.stop(now + duration + 0.02);
-            }
+            const ns = this.ctx.createBufferSource(), nf = this.ctx.createBiquadFilter();
+            ns.buffer = this.noise; ns.loop = true; nf.type = 'bandpass'; nf.frequency.value = 1700;
+            this.statG = this.ctx.createGain(); this.statG.gain.value = 0;
+            ns.connect(nf); nf.connect(this.statG); this.statG.connect(this.ctx.destination); ns.start();
+        },
+        amb(fan, light, cam) {
+            if (!this.ctx) return;
+            const t = this.ctx.currentTime, m = this.muted ? 0 : 1;
+            this.fanG.gain.setTargetAtTime(fan ? 0.04 * m : 0, t, 0.06);
+            this.buzzG.gain.setTargetAtTime(light ? 0.03 * m : 0, t, 0.04);
+            this.statG.gain.setTargetAtTime(cam ? 0.035 * m : 0, t, 0.04);
+        },
+        tone(type, f1, f2, dur, vol, delay = 0) {
+            if (this.muted) return;
+            this.init();
+            const t = this.ctx.currentTime + delay;
+            const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+            o.type = type; o.frequency.setValueAtTime(f1, t);
+            if (f2 !== f1) o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + dur);
+            g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+            o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + dur + 0.02);
+        },
+        burst(dur, freq, vol, delay = 0) {
+            if (this.muted || !this.noise) return;
+            this.init();
+            const t = this.ctx.currentTime + delay;
+            const s = this.ctx.createBufferSource(), f = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
+            s.buffer = this.noise; f.type = 'bandpass'; f.frequency.value = freq;
+            g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+            s.connect(f); f.connect(g); g.connect(this.ctx.destination); s.start(t); s.stop(t + dur + 0.02);
+        },
+        door() { this.tone('triangle', 140, 32, 0.28, 0.34); this.burst(0.16, 600, 0.2); },
+        err() { this.tone('square', 150, 105, 0.16, 0.12); },
+        blip() { this.tone('sine', 920, 420, 0.06, 0.12); this.burst(0.08, 2200, 0.12); },
+        flip(up) { this.tone('triangle', up ? 220 : 480, up ? 520 : 190, 0.12, 0.13); },
+        honk() { this.tone('sine', 540, 340, 0.14, 0.22); },
+        steps() { [0, 0.17, 0.34].forEach((d, i) => this.tone('sine', 85 - i * 8, 28, 0.12, 0.16, d)); },
+        pots() { [0, 0.14, 0.3].forEach(d => this.tone('square', 340 + Math.random() * 420, 110, 0.12, 0.08, d)); },
+        knock() { [0, 0.15, 0.3, 0.48].forEach(d => setTimeout(() => this.door(), d * 1000)); },
+        laugh() { [0, 0.16, 0.32].forEach((d, i) => this.tone('sawtooth', 145 - i * 14, 90, 0.14, 0.13, d)); },
+        powerDown() { this.tone('sawtooth', 250, 35, 1.35, 0.22); },
+        startBox() {
+            this.stopBox();
+            const notes = [392, 440, 392, 330, 330, 330, 330, 293.7, 330, 349.2, 293.7, 392, 330, 261.6, 293.7, 220, 246.9, 261.6];
+            let i = 0;
+            this.boxId = setInterval(() => {
+                if (!this.muted) this.tone('sine', notes[i++ % notes.length] * 2, notes[(i - 1) % notes.length] * 2, 0.35, 0.13);
+            }, 400);
+        },
+        stopBox() { if (this.boxId) { clearInterval(this.boxId); this.boxId = null; } },
+        jumpscare() {
+            this.stopBox();
+            [195, 213, 590, 840].forEach((f, i) => this.tone(i % 2 ? 'square' : 'sawtooth', f, f * 1.38, 1.2, 0.2));
+            this.burst(1.2, 1400, 0.35);
+        },
+        chime6AM() {
+            this.stopBox();
+            [329.6, 261.6, 293.7, 196, 196, 293.7, 329.6, 261.6].forEach((f, i) => this.tone('sine', f, f, 0.8, 0.22, i * 0.5));
         }
+    };
 
-        const audio = new HorrorAudioEngine();
+    // 2. INSTANT OFFSCREEN PATTERN CACHE (<5ms startup, zero per-frame allocation)
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d', { alpha: false });
+    let scanPattern = null, noiseCanvas = null;
 
-        // ==========================================
-        // 2. GAME CONFIGURATION & ROOM DEFINITIONS
-        // ==========================================
-        const HOUR_DURATION_SEC = 50; // 50s per in-game hour = 5 minutes per full night
+    function buildFastCaches() {
+        const sc = document.createElement('canvas');
+        sc.width = 4; sc.height = 4;
+        const sctx = sc.getContext('2d');
+        sctx.fillStyle = 'rgba(0,0,0,0.22)';
+        sctx.fillRect(0, 0, 4, 2);
+        scanPattern = ctx.createPattern(sc, 'repeat');
 
-        const NIGHT_PRESETS = {
-            1: { bear: 0, bunny: 3, bird: 2, fox: 1 },
-            2: { bear: 1, bunny: 5, bird: 4, fox: 3 },
-            3: { bear: 3, bunny: 7, bird: 7, fox: 5 },
-            4: { bear: 6, bunny: 10, bird: 9, fox: 8 },
-            5: { bear: 9, bunny: 13, bird: 12, fox: 11 },
-            6: { bear: 14, bunny: 16, bird: 16, fox: 14 }
-        };
-
-        const CAMERA_INFO = {
-            CAM_1A: { name: 'SHOW STAGE', desc: 'Main Performance Platform' },
-            CAM_1B: { name: 'DINING AREA', desc: 'Party Tables & Hallway Access' },
-            CAM_5:  { name: 'BACKSTAGE', desc: 'Parts & Service Room' },
-            CAM_1C: { name: 'PIRATE COVE', desc: 'Out of Order Curtain Stage' },
-            CAM_6:  { name: 'KITCHEN', desc: 'Audio Feed Only (Video Offline)', audioOnly: true },
-            CAM_2A: { name: 'WEST HALL', desc: 'Left Security Corridor' },
-            CAM_3:  { name: 'SUPPLY CLOSET', desc: 'Maintenance & Janitorial' },
-            CAM_2B: { name: 'WEST HALL CORNER', desc: 'Adjacent to Left Office Door' },
-            CAM_4A: { name: 'EAST HALL', desc: 'Right Security Corridor' },
-            CAM_4B: { name: 'EAST HALL CORNER', desc: 'Adjacent to Right Office Door' }
-        };
-
-        // Persistent Save Data
-        let saveData = {
-            unlockedNight: 1,
-            stars: 0
-        };
-        try {
-            const raw = localStorage.getItem('fnaf_fredbear_save');
-            if (raw) saveData = Object.assign(saveData, JSON.parse(raw));
-        } catch (e) {}
-
-        function persistSave() {
-            try {
-                localStorage.setItem('fnaf_fredbear_save', JSON.stringify(saveData));
-            } catch (e) {}
+        noiseCanvas = document.createElement('canvas');
+        noiseCanvas.width = 256; noiseCanvas.height = 256;
+        const nctx = noiseCanvas.getContext('2d');
+        const img = nctx.createImageData(256, 256);
+        for (let i = 0; i < img.data.length; i += 4) {
+            const v = Math.random() > 0.86 ? 255 : 0;
+            img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+            img.data[i + 3] = v ? 32 : 0;
         }
+        nctx.putImageData(img, 0, 0);
+    }
 
-        // ==========================================
-        // 3. GAME STATE & ANIMATRONIC AI
-        // ==========================================
-        const state = {
-            mode: 'TITLE', // TITLE, NIGHT_INTRO, PLAYING, POWER_OUT, JUMPSCARE, SIX_AM, GAME_OVER
-            night: 1,
-            isCustomNight: false,
-            customAI: { bear: 5, bunny: 5, bird: 5, fox: 5 },
+    function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+    window.addEventListener('resize', resize);
+    buildFastCaches();
+    resize();
 
-            // Time & Power
-            elapsedNightTime: 0,
-            currentHour: 0, // 0 = 12 AM, 1..5 = 1..5 AM, 6 = 6 AM
-            power: 100.0,
-            usageBars: 1,
+    // 3. GAME STATE & CONFIGURATION
+    const HOUR_SEC = 50; // 50s per hour (~5 min full shift)
+    const PRESETS = {
+        1: { bear: 0, bunny: 3, bird: 2, fox: 1 },
+        2: { bear: 1, bunny: 5, bird: 4, fox: 3 },
+        3: { bear: 3, bunny: 7, bird: 7, fox: 5 },
+        4: { bear: 6, bunny: 10, bird: 9, fox: 8 },
+        5: { bear: 9, bunny: 13, bird: 12, fox: 11 },
+        6: { bear: 14, bunny: 16, bird: 16, fox: 14 }
+    };
+    const CAMS = {
+        CAM_1A: 'SHOW STAGE', CAM_1B: 'DINING AREA', CAM_5: 'BACKSTAGE',
+        CAM_1C: 'PIRATE COVE', CAM_6: 'KITCHEN (AUDIO ONLY)', CAM_2A: 'WEST HALL',
+        CAM_3: 'SUPPLY CLOSET', CAM_2B: 'WEST HALL CORNER', CAM_4A: 'EAST HALL', CAM_4B: 'EAST HALL CORNER'
+    };
 
-            // Office Controls & Animations
-            panX: 0.5, // 0 (Full Left) .. 0.5 (Center) .. 1.0 (Full Right)
-            targetPanX: 0.5,
-            leftDoorClosed: false,
-            rightDoorClosed: false,
-            leftDoorAnim: 0, // 0 open .. 1 closed
-            rightDoorAnim: 0,
-            leftLightOn: false,
-            rightLightOn: false,
-            leftDoorJammed: false,
-            rightDoorJammed: false,
+    let save = { unlocked: 1, stars: 0 };
+    try { const s = localStorage.getItem('fnaf_lite_save'); if (s) Object.assign(save, JSON.parse(s)); } catch (e) {}
+    const persist = () => { try { localStorage.setItem('fnaf_lite_save', JSON.stringify(save)); } catch (e) {} };
 
-            // Camera Monitor
-            monitorOpen: false,
-            monitorFlipAnim: 0, // 0 down .. 1 up
-            currentCam: 'CAM_1A',
-            staticFlashTimer: 0,
-            fanAngle: 0,
+    const S = {
+        mode: 'TITLE', night: 1, custom: false,
+        customAI: { bear: 5, bunny: 5, bird: 5, fox: 5 },
+        ai: { bear: 0, bunny: 3, bird: 2, fox: 1 },
+        time: 0, hour: 0, power: 100, usage: 1,
+        pan: 0.5, tPan: 0.5,
+        lDoor: false, rDoor: false, lAnim: 0, rAnim: 0,
+        lLight: false, rLight: false, lJam: false, rJam: false,
+        camOpen: false, cam: 'CAM_1A', flash: 0, fan: 0,
+        bots: {
+            bear: { loc: 'CAM_1A', t: 0, atk: 0 },
+            bunny: { loc: 'CAM_1A', t: 0, atk: 0 },
+            bird: { loc: 'CAM_1A', t: 0, atk: 0 },
+            fox: { stage: 0, t: 0, sprint: 0, knocks: 0, lock: 0 }
+        },
+        timer: 0, outStage: 0, scareWho: 'bear', sixAnim: 0
+    };
 
-            // Animatronic Positions & Timers
-            aiLevels: { bear: 0, bunny: 3, bird: 2, fox: 1 },
-            animatronics: {
-                bear:  { loc: 'CAM_1A', moveTimer: 0, attackTimer: 0 },
-                bunny: { loc: 'CAM_1A', moveTimer: 0, attackTimer: 0 },
-                bird:  { loc: 'CAM_1A', moveTimer: 0, attackTimer: 0 },
-                fox:   {
-                    stage: 0, // 0 = hidden, 1 = peeking, 2 = stepping out, 3 = gone/sprinting
-                    moveTimer: 0,
-                    sprintTimer: 0,
-                    knockCount: 0,
-                    lockoutTimer: 0
-                }
-            },
+    // 4. PROCEDURAL ANIMATRONIC & SCENE RENDERERS
+    function drawBot(who, x, y, sc, sil = false, scare = false, tilt = 0) {
+        ctx.save();
+        ctx.translate(x, y); ctx.scale(sc, sc); ctx.rotate(tilt);
 
-            // Transition / Cinematic State
-            stateTimer: 0,
-            powerOutStage: 0, // 0 dark silence, 1 eyes glowing + music box, 2 pitch black before jumpscare
-            jumpscareWho: 'bear',
-            sixAmClockAnim: 0,
-            hallucinationTimer: 0
-        };
+        const cBody = sil ? '#07070a' : who === 'bear' ? '#5c3a21' : who === 'bunny' ? '#3b3773' : who === 'bird' ? '#b48a14' : '#7f241d';
+        const cMuz = sil ? '#0b0b10' : who === 'bear' ? '#8c5d3c' : who === 'bunny' ? '#635ea3' : who === 'bird' ? '#d97706' : '#b4533c';
 
-        // ==========================================
-        // 4. PROCEDURAL 2D CANVAS ARTWORK RENDERERS
-        // ==========================================
-        const canvas = document.getElementById('gameCanvas');
-        const ctx = canvas.getContext('2d');
-
-        function resizeCanvas() {
-            canvas.width = window.innerWidth;
-            canvas.height = window.innerHeight;
-        }
-        window.addEventListener('resize', resizeCanvas);
-        resizeCanvas();
-
-        /**
-         * Procedural Animatronic Portrait / Silhouette Drawer
-         * Draws stylized, eerie animatronics with glowing pinprick eyes
-         */
-        function drawAnimatronic(ctx, who, x, y, scale, options = {}) {
-            const {
-                silhouette = false,
-                jumpscare = false,
-                mouthOpen = 0,
-                glowEyes = true,
-                headTilt = 0
-            } = options;
-
-            ctx.save();
-            ctx.translate(x, y);
-            ctx.scale(scale, scale);
-            ctx.rotate(headTilt);
-
-            const bodyColor = silhouette ? '#07070a' :
-                who === 'bear'  ? '#5c3a21' :
-                who === 'bunny' ? '#3b3773' :
-                who === 'bird'  ? '#b48a14' : '#7f241d';
-
-            const snoutColor = silhouette ? '#0b0b10' :
-                who === 'bear'  ? '#8c5d3c' :
-                who === 'bunny' ? '#635ea3' :
-                who === 'bird'  ? '#d97706' : '#b4533c';
-
-            // Shoulders / Torso
-            ctx.fillStyle = bodyColor;
-            ctx.beginPath();
-            ctx.ellipse(0, 125, 88, 70, 0, Math.PI, 0);
-            ctx.fill();
-
-            // Bowtie or Bib
-            if (!silhouette) {
-                if (who === 'bear' || who === 'bunny') {
-                    ctx.fillStyle = who === 'bear' ? '#111827' : '#dc2626';
-                    ctx.beginPath();
-                    ctx.moveTo(0, 74);
-                    ctx.lineTo(-22, 62);
-                    ctx.lineTo(-22, 86);
-                    ctx.closePath();
-                    ctx.fill();
-                    ctx.beginPath();
-                    ctx.moveTo(0, 74);
-                    ctx.lineTo(22, 62);
-                    ctx.lineTo(22, 86);
-                    ctx.closePath();
-                    ctx.fill();
-                } else if (who === 'bird') {
-                    ctx.fillStyle = '#f8fafc';
-                    ctx.beginPath();
-                    ctx.arc(0, 88, 36, 0, Math.PI);
-                    ctx.fill();
-                }
-            }
-
-            // Ears / Head Top Features
-            ctx.fillStyle = bodyColor;
-            if (who === 'bear') {
-                // Round Bear Ears
-                ctx.beginPath();
-                ctx.arc(-58, -56, 22, 0, Math.PI * 2);
-                ctx.arc(58, -56, 22, 0, Math.PI * 2);
-                ctx.fill();
-                // Top Hat
-                ctx.fillStyle = silhouette ? '#050507' : '#0f172a';
-                ctx.fillRect(-26, -108, 52, 34);
-                ctx.fillRect(-38, -78, 76, 8);
-            } else if (who === 'bunny') {
-                // Tall Jointed Bunny Ears
-                ctx.beginPath();
-                ctx.roundRect(-48, -148, 24, 82, 10);
-                ctx.roundRect(24, -148, 24, 82, 10);
-                ctx.fill();
-                // Bent ear tip
-                ctx.save();
-                ctx.translate(36, -138);
-                ctx.rotate(0.45);
-                ctx.fillRect(-11, -30, 22, 34);
-                ctx.restore();
+        // Torso & Bowtie/Bib
+        ctx.fillStyle = cBody;
+        ctx.beginPath(); ctx.ellipse(0, 125, 86, 68, 0, Math.PI, 0); ctx.fill();
+        if (!sil) {
+            if (who === 'bear' || who === 'bunny') {
+                ctx.fillStyle = who === 'bear' ? '#111827' : '#dc2626';
+                ctx.beginPath(); ctx.moveTo(0, 74); ctx.lineTo(-22, 62); ctx.lineTo(-22, 86); ctx.moveTo(0, 74); ctx.lineTo(22, 62); ctx.lineTo(22, 86); ctx.fill();
             } else if (who === 'bird') {
-                // Head Feathers
-                ctx.beginPath();
-                ctx.moveTo(0, -68);
-                ctx.lineTo(-14, -102);
-                ctx.lineTo(4, -84);
-                ctx.lineTo(16, -104);
-                ctx.lineTo(12, -68);
-                ctx.fill();
-            } else if (who === 'fox') {
-                // Pointed Fox Ears + Eye Patch
-                ctx.beginPath();
-                ctx.moveTo(-64, -44);
-                ctx.lineTo(-82, -102);
-                ctx.lineTo(-32, -62);
-                ctx.moveTo(64, -44);
-                ctx.lineTo(82, -102);
-                ctx.lineTo(32, -62);
-                ctx.fill();
+                ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.arc(0, 88, 34, 0, Math.PI); ctx.fill();
             }
-
-            // Main Cranium
-            ctx.fillStyle = bodyColor;
-            ctx.beginPath();
-            ctx.roundRect(-62, -68, 124, 118, 34);
-            ctx.fill();
-
-            // Lower Jaw (Animates open during jumpscares)
-            const jawDrop = jumpscare ? (26 + Math.sin(performance.now() * 0.05) * 14) : mouthOpen * 16;
-            ctx.fillStyle = bodyColor;
-            ctx.beginPath();
-            ctx.roundRect(-48, 24 + jawDrop, 96, 38, 14);
-            ctx.fill();
-
-            // Dark Mouth Cavity & Endoskeleton Teeth
-            ctx.fillStyle = '#030305';
-            ctx.fillRect(-38, 18, 76, 18 + jawDrop);
-            ctx.fillStyle = silhouette ? '#1e293b' : '#e2e8f0';
-            for (let t = -30; t <= 24; t += 12) {
-                ctx.fillRect(t, 28 + jawDrop, 8, 8);
-                if (who === 'fox' || jumpscare) {
-                    ctx.fillRect(t, 16, 7, 7);
-                }
-            }
-
-            // Muzzle / Beak
-            ctx.fillStyle = snoutColor;
-            if (who === 'bird') {
-                ctx.beginPath();
-                ctx.moveTo(-28, 6);
-                ctx.lineTo(28, 6);
-                ctx.lineTo(0, 32);
-                ctx.closePath();
-                ctx.fill();
-            } else {
-                ctx.beginPath();
-                ctx.ellipse(0, 12, 42, 22, 0, 0, Math.PI * 2);
-                ctx.fill();
-                // Nose
-                ctx.fillStyle = '#09090b';
-                ctx.beginPath();
-                ctx.ellipse(0, 2, 14, 9, 0, 0, Math.PI * 2);
-                ctx.fill();
-            }
-
-            // Eye Sockets
-            ctx.fillStyle = '#020204';
-            ctx.beginPath();
-            ctx.arc(-26, -22, 16, 0, Math.PI * 2);
-            ctx.arc(26, -22, 16, 0, Math.PI * 2);
-            ctx.fill();
-
-            // Foxy Eyepatch over right eye
-            if (who === 'fox') {
-                ctx.fillStyle = '#09090b';
-                ctx.beginPath();
-                ctx.arc(26, -22, 19, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.strokeStyle = '#18181b';
-                ctx.lineWidth = 4;
-                ctx.beginPath();
-                ctx.moveTo(-58, -46);
-                ctx.lineTo(60, -8);
-                ctx.stroke();
-            }
-
-            // Glowing Animatronic Eyes
-            if (glowEyes) {
-                const eyeColor = who === 'fox' ? '#fbbf24' :
-                                 who === 'bunny' ? '#f43f5e' :
-                                 who === 'bird' ? '#e879f9' : '#38bdf8';
-
-                // Left Eye
-                ctx.fillStyle = silhouette ? '#ffffff' : eyeColor;
-                ctx.shadowColor = silhouette ? '#ffffff' : eyeColor;
-                ctx.shadowBlur = jumpscare ? 22 : 12;
-                ctx.beginPath();
-                ctx.arc(-26, -22, silhouette ? 4.5 : 8.5, 0, Math.PI * 2);
-                ctx.fill();
-
-                if (!silhouette) {
-                    ctx.fillStyle = '#ffffff';
-                    ctx.beginPath();
-                    ctx.arc(-26, -22, 3.2, 0, Math.PI * 2);
-                    ctx.fill();
-                }
-
-                // Right Eye (if not covered by Foxy eyepatch)
-                if (who !== 'fox') {
-                    ctx.fillStyle = silhouette ? '#ffffff' : eyeColor;
-                    ctx.beginPath();
-                    ctx.arc(26, -22, silhouette ? 4.5 : 8.5, 0, Math.PI * 2);
-                    ctx.fill();
-                    if (!silhouette) {
-                        ctx.fillStyle = '#ffffff';
-                        ctx.beginPath();
-                        ctx.arc(26, -22, 3.2, 0, Math.PI * 2);
-                        ctx.fill();
-                    }
-                }
-                ctx.shadowBlur = 0;
-            }
-
-            ctx.restore();
         }
 
-        // Interactive Hitboxes for Office Clicks
-        let officeHitboxes = [];
-
-        function renderOfficeView(dt) {
-            const w = canvas.width;
-            const h = canvas.height;
-            officeHitboxes = [];
-
-            // Virtual panorama width is 1.48x viewport width for smooth panning
-            const panoW = w * 1.48;
-            const offsetX = -state.panX * (panoW - w);
-
-            ctx.save();
-            ctx.translate(offsetX, 0);
-
-            // 1. Back Wall & Checkerboard Trim
-            const wallGrad = ctx.createLinearGradient(0, 0, 0, h);
-            wallGrad.addColorStop(0, '#12131a');
-            wallGrad.addColorStop(0.55, '#1d1f2b');
-            wallGrad.addColorStop(1, '#0b0c10');
-            ctx.fillStyle = wallGrad;
-            ctx.fillRect(0, 0, panoW, h);
-
-            // Classic FNAF Black & White Checkerboard Wall Strip
-            const tileY = h * 0.44;
-            const tileSize = 26;
-            for (let tx = 0; tx < panoW; tx += tileSize) {
-                for (let row = 0; row < 2; row++) {
-                    const isWhite = ((Math.floor(tx / tileSize) + row) % 2) === 0;
-                    ctx.fillStyle = isWhite ? 'rgba(226, 232, 240, 0.28)' : 'rgba(10, 10, 14, 0.75)';
-                    ctx.fillRect(tx, tileY + row * tileSize, tileSize, tileSize);
-                }
-            }
-
-            // 2. Center Poster ("CELEBRATE!" with clickable nose honk!)
-            const posterX = panoW * 0.43;
-            const posterY = h * 0.14;
-            const posterW = panoW * 0.14;
-            const posterH = h * 0.27;
-            ctx.fillStyle = '#1e293b';
-            ctx.strokeStyle = '#64748b';
-            ctx.lineWidth = 3;
-            ctx.fillRect(posterX, posterY, posterW, posterH);
-            ctx.strokeRect(posterX, posterY, posterW, posterH);
-
-            ctx.fillStyle = '#facc15';
-            ctx.font = `bold ${Math.max(12, posterW * 0.13)}px "Share Tech Mono", monospace`;
-            ctx.textAlign = 'center';
-            ctx.fillText('CELEBRATE!', posterX + posterW / 2, posterY + posterH * 0.18);
-
-            // Mini Bear Face on Poster
-            drawAnimatronic(ctx, 'bear', posterX + posterW / 2, posterY + posterH * 0.62, posterW / 260, {
-                glowEyes: false
-            });
-
-            // Register Fredbear Nose Honk Hitbox!
-            officeHitboxes.push({
-                id: 'nose_honk',
-                x: offsetX + posterX + posterW * 0.38,
-                y: posterY + posterH * 0.52,
-                w: posterW * 0.24,
-                h: posterH * 0.22
-            });
-
-            // 3. LEFT DOORWAY & HALLWAY
-            const leftDoorX = panoW * 0.05;
-            const doorW = panoW * 0.15;
-            const doorY = h * 0.12;
-            const doorH = h * 0.74;
-
-            drawDoorway(
-                leftDoorX, doorY, doorW, doorH,
-                state.leftLightOn,
-                state.leftDoorAnim,
-                getDoorwayThreat('LEFT'),
-                'LEFT'
-            );
-
-            // Left Door & Light Control Panel (Mounted inside office wall next to left doorway)
-            const lPanelX = leftDoorX + doorW + 18;
-            const lPanelY = h * 0.42;
-            drawDoorControlPanel(
-                lPanelX, lPanelY,
-                state.leftDoorClosed, state.leftLightOn, state.leftDoorJammed,
-                'left_door', 'left_light', offsetX
-            );
-
-            // 4. RIGHT DOORWAY & HALLWAY
-            const rightDoorX = panoW * 0.80;
-            drawDoorway(
-                rightDoorX, doorY, doorW, doorH,
-                state.rightLightOn,
-                state.rightDoorAnim,
-                getDoorwayThreat('RIGHT'),
-                'RIGHT'
-            );
-
-            // Right Door & Light Control Panel
-            const rPanelX = rightDoorX - 74;
-            const rPanelY = h * 0.42;
-            drawDoorControlPanel(
-                rPanelX, rPanelY,
-                state.rightDoorClosed, state.rightLightOn, state.rightDoorJammed,
-                'right_door', 'right_light', offsetX
-            );
-
-            // 5. SECURITY DESK, PROPS & ANIMATED DESK FAN
-            const deskX = panoW * 0.28;
-            const deskY = h * 0.64;
-            const deskW = panoW * 0.44;
-            const deskH = h * 0.36;
-
-            // Desk Top Surface
-            ctx.fillStyle = '#27272a';
-            ctx.beginPath();
-            ctx.moveTo(deskX + 24, deskY);
-            ctx.lineTo(deskX + deskW - 24, deskY);
-            ctx.lineTo(deskX + deskW, deskY + 34);
-            ctx.lineTo(deskX, deskY + 34);
-            ctx.closePath();
-            ctx.fill();
-            ctx.strokeStyle = '#3f3f46';
-            ctx.lineWidth = 2;
-            ctx.stroke();
-
-            // Desk Front Body
-            ctx.fillStyle = '#18181b';
-            ctx.fillRect(deskX + 12, deskY + 34, deskW - 24, deskH - 34);
-
-            // Retro CRT Monitors Stacked on Left Side of Desk
-            ctx.fillStyle = '#334155';
-            ctx.fillRect(deskX + 35, deskY - 62, 74, 62);
-            ctx.fillStyle = '#090d16';
-            ctx.fillRect(deskX + 42, deskY - 55, 60, 44);
-            // Tiny green waveform on desk monitor
-            ctx.strokeStyle = '#22c55e';
-            ctx.lineWidth = 1.5;
-            ctx.beginPath();
-            for (let wx = 0; wx < 56; wx += 4) {
-                const wy = Math.sin((wx + performance.now() * 0.05) * 0.25) * 8;
-                if (wx === 0) ctx.moveTo(deskX + 44 + wx, deskY - 33 + wy);
-                else ctx.lineTo(deskX + 44 + wx, deskY - 33 + wy);
-            }
-            ctx.stroke();
-
-            // Animated Oscillating Desk Fan (Right Side of Desk)
-            const fanX = deskX + deskW - 95;
-            const fanY = deskY - 46;
-            // Fan Base & Stem
-            ctx.fillStyle = '#0f172a';
-            ctx.fillRect(fanX - 18, deskY - 8, 36, 10);
-            ctx.fillRect(fanX - 4, fanY, 8, 42);
-            // Fan Cage
-            ctx.strokeStyle = '#64748b';
-            ctx.lineWidth = 2.5;
-            ctx.beginPath();
-            ctx.arc(fanX, fanY, 32, 0, Math.PI * 2);
-            ctx.stroke();
-
-            // Spinning Blades
-            ctx.save();
-            ctx.translate(fanX, fanY);
-            ctx.rotate(state.fanAngle);
-            ctx.fillStyle = '#475569';
-            for (let b = 0; b < 3; b++) {
-                ctx.rotate((Math.PI * 2) / 3);
-                ctx.beginPath();
-                ctx.ellipse(0, -14, 6, 15, 0.25, 0, Math.PI * 2);
-                ctx.fill();
-            }
-            ctx.restore();
-
-            // Soda Cup with Straw
-            ctx.fillStyle = '#dc2626';
-            ctx.beginPath();
-            ctx.moveTo(deskX + deskW * 0.48, deskY - 26);
-            ctx.lineTo(deskX + deskW * 0.48 + 20, deskY - 26);
-            ctx.lineTo(deskX + deskW * 0.48 + 17, deskY + 2);
-            ctx.lineTo(deskX + deskW * 0.48 + 3, deskY + 2);
-            ctx.closePath();
-            ctx.fill();
-            ctx.strokeStyle = '#f8fafc';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(deskX + deskW * 0.48 + 11, deskY - 26);
-            ctx.lineTo(deskX + deskW * 0.48 + 16, deskY - 40);
-            ctx.stroke();
-
-            // Subtle office shadow vignette based on active hallway lights
-            if (!state.leftLightOn && !state.rightLightOn) {
-                ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
-                ctx.fillRect(0, 0, panoW, h);
-            }
-
-            ctx.restore();
+        // Ears / Hat
+        ctx.fillStyle = cBody;
+        if (who === 'bear') {
+            ctx.beginPath(); ctx.arc(-56, -56, 21, 0, 6.29); ctx.arc(56, -56, 21, 0, 6.29); ctx.fill();
+            ctx.fillStyle = sil ? '#050507' : '#0f172a';
+            ctx.fillRect(-25, -106, 50, 32); ctx.fillRect(-36, -77, 72, 8);
+        } else if (who === 'bunny') {
+            ctx.fillRect(-46, -144, 22, 80); ctx.fillRect(24, -144, 22, 80);
+        } else if (who === 'bird') {
+            ctx.beginPath(); ctx.moveTo(0, -68); ctx.lineTo(-14, -100); ctx.lineTo(4, -82); ctx.lineTo(16, -102); ctx.lineTo(12, -68); ctx.fill();
+        } else {
+            ctx.beginPath(); ctx.moveTo(-62, -44); ctx.lineTo(-80, -100); ctx.lineTo(-30, -60);
+            ctx.moveTo(62, -44); ctx.lineTo(80, -100); ctx.lineTo(30, -60); ctx.fill();
         }
 
-        function drawDoorway(x, y, w, h, lightOn, doorAnim, threatWho, side) {
-            // Corridor Recess
-            ctx.save();
-            ctx.beginPath();
-            ctx.rect(x, y, w, h);
-            ctx.clip();
+        // Head & Jaw
+        ctx.fillStyle = cBody;
+        ctx.fillRect(-60, -66, 120, 114);
+        const jaw = scare ? 28 + Math.sin(performance.now() * 0.05) * 14 : (who === 'fox' ? 10 : 0);
+        ctx.fillRect(-46, 24 + jaw, 92, 36);
 
-            if (lightOn) {
-                const beamGrad = ctx.createRadialGradient(
-                    x + w / 2, y + h * 0.35, 10,
-                    x + w / 2, y + h * 0.5, h * 0.75
-                );
-                beamGrad.addColorStop(0, '#fef9c3');
-                beamGrad.addColorStop(0.55, '#ca8a04');
-                beamGrad.addColorStop(1, '#1c1917');
-                ctx.fillStyle = beamGrad;
-            } else {
-                ctx.fillStyle = '#040406';
-            }
-            ctx.fillRect(x, y, w, h);
+        // Teeth
+        ctx.fillStyle = '#030305'; ctx.fillRect(-36, 18, 72, 16 + jaw);
+        ctx.fillStyle = sil ? '#1e293b' : '#e2e8f0';
+        for (let t = -28; t <= 22; t += 12) ctx.fillRect(t, 28 + jaw, 7, 7);
 
-            // Hallway perspective lines
-            ctx.strokeStyle = lightOn ? 'rgba(0,0,0,0.35)' : 'rgba(255,255,255,0.04)';
-            ctx.lineWidth = 2;
-            ctx.strokeRect(x + w * 0.18, y + h * 0.12, w * 0.64, h * 0.76);
-
-            // Render Animatronic lurking in the doorway if illuminated!
-            if (lightOn && threatWho) {
-                const jitterX = (Math.random() - 0.5) * 2;
-                drawAnimatronic(
-                    ctx,
-                    threatWho,
-                    x + w * 0.5 + jitterX,
-                    y + h * 0.58,
-                    w / 165,
-                    { glowEyes: true, headTilt: side === 'LEFT' ? 0.08 : -0.08 }
-                );
-            }
-
-            // Heavy Steel Blast Door Sliding Down from Top
-            if (doorAnim > 0.01) {
-                const currentDoorH = h * doorAnim;
-                const doorGrad = ctx.createLinearGradient(x, y, x + w, y);
-                doorGrad.addColorStop(0, '#334155');
-                doorGrad.addColorStop(0.5, '#64748b');
-                doorGrad.addColorStop(1, '#1e293b');
-                ctx.fillStyle = doorGrad;
-                ctx.fillRect(x, y, w, currentDoorH);
-
-                // Hazard Stripes at Bottom of Door
-                const stripeH = 22;
-                if (currentDoorH > stripeH) {
-                    const sy = y + currentDoorH - stripeH;
-                    ctx.fillStyle = '#eab308';
-                    ctx.fillRect(x, sy, w, stripeH);
-                    ctx.fillStyle = '#09090b';
-                    for (let sx = x - 20; sx < x + w + 20; sx += 26) {
-                        ctx.beginPath();
-                        ctx.moveTo(sx, sy);
-                        ctx.lineTo(sx + 13, sy);
-                        ctx.lineTo(sx + 3, sy + stripeH);
-                        ctx.lineTo(sx - 10, sy + stripeH);
-                        ctx.closePath();
-                        ctx.fill();
-                    }
-                }
-            }
-
-            ctx.restore();
-
-            // Thick Door Frame
-            ctx.strokeStyle = '#0f172a';
-            ctx.lineWidth = 10;
-            ctx.strokeRect(x, y, w, h);
+        // Muzzle / Beak
+        ctx.fillStyle = cMuz;
+        if (who === 'bird') {
+            ctx.beginPath(); ctx.moveTo(-26, 6); ctx.lineTo(26, 6); ctx.lineTo(0, 30); ctx.fill();
+        } else {
+            ctx.beginPath(); ctx.ellipse(0, 12, 40, 21, 0, 0, 6.29); ctx.fill();
+            ctx.fillStyle = '#09090b'; ctx.beginPath(); ctx.ellipse(0, 2, 13, 8, 0, 0, 6.29); ctx.fill();
         }
 
-        function drawDoorControlPanel(x, y, doorClosed, lightOn, jammed, doorId, lightId, offsetX) {
-            const pw = 56;
-            const ph = 118;
-
-            // Metal Switch Box
-            ctx.fillStyle = '#1e293b';
-            ctx.strokeStyle = '#475569';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.roundRect(x, y, pw, ph, 6);
-            ctx.fill();
-            ctx.stroke();
-
-            // Top Button: DOOR (Red)
-            ctx.fillStyle = jammed ? '#450a0a' : (doorClosed ? '#ef4444' : '#7f1d1d');
-            ctx.shadowColor = doorClosed ? '#ef4444' : 'transparent';
-            ctx.shadowBlur = doorClosed ? 14 : 0;
-            ctx.beginPath();
-            ctx.roundRect(x + 9, y + 12, pw - 18, 40, 5);
-            ctx.fill();
-            ctx.shadowBlur = 0;
-
+        // Eyes & Glowing Pupils
+        ctx.fillStyle = '#020204';
+        ctx.beginPath(); ctx.arc(-25, -22, 15, 0, 6.29); ctx.arc(25, -22, 15, 0, 6.29); ctx.fill();
+        if (who === 'fox') {
+            ctx.fillStyle = '#09090b'; ctx.beginPath(); ctx.arc(25, -22, 18, 0, 6.29); ctx.fill();
+            ctx.strokeStyle = '#18181b'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-56, -46); ctx.lineTo(58, -8); ctx.stroke();
+        }
+        const eCol = sil ? '#ffffff' : who === 'fox' ? '#fbbf24' : who === 'bunny' ? '#f43f5e' : who === 'bird' ? '#e879f9' : '#38bdf8';
+        ctx.fillStyle = eCol;
+        ctx.beginPath(); ctx.arc(-25, -22, sil ? 4.5 : 8, 0, 6.29);
+        if (who !== 'fox') ctx.arc(25, -22, sil ? 4.5 : 8, 0, 6.29);
+        ctx.fill();
+        if (!sil) {
             ctx.fillStyle = '#fff';
-            ctx.font = 'bold 11px "Share Tech Mono", monospace';
-            ctx.textAlign = 'center';
-            ctx.fillText(jammed ? 'ERR' : 'DOOR', x + pw / 2, y + 36);
-
-            // Bottom Button: LIGHT (White/Yellow)
-            ctx.fillStyle = jammed ? '#27272a' : (lightOn ? '#fef08a' : '#52525b');
-            ctx.shadowColor = lightOn ? '#fef08a' : 'transparent';
-            ctx.shadowBlur = lightOn ? 14 : 0;
-            ctx.beginPath();
-            ctx.roundRect(x + 9, y + 64, pw - 18, 40, 5);
+            ctx.beginPath(); ctx.arc(-25, -22, 3, 0, 6.29);
+            if (who !== 'fox') ctx.arc(25, -22, 3, 0, 6.29);
             ctx.fill();
-            ctx.shadowBlur = 0;
-
-            ctx.fillStyle = lightOn ? '#09090b' : '#f8fafc';
-            ctx.fillText('LIGHT', x + pw / 2, y + 88);
-
-            // Register Screen-Space Hitboxes
-            officeHitboxes.push({
-                id: doorId,
-                x: offsetX + x + 6,
-                y: y + 10,
-                w: pw - 12,
-                h: 44
-            });
-            officeHitboxes.push({
-                id: lightId,
-                x: offsetX + x + 6,
-                y: y + 62,
-                w: pw - 12,
-                h: 44
-            });
         }
+        ctx.restore();
+    }
 
-        function getDoorwayThreat(side) {
-            const a = state.animatronics;
-            if (side === 'LEFT') {
-                if (a.bunny.loc === 'LEFT_DOOR') return 'bunny';
-                return null;
-            } else {
-                if (a.bird.loc === 'RIGHT_DOOR') return 'bird';
-                if (a.bear.loc === 'RIGHT_DOOR') return 'bear';
-                return null;
+    let hitboxes = [];
+    function renderOffice() {
+        const w = canvas.width, h = canvas.height, pW = w * 1.46, offX = -S.pan * (pW - w);
+        hitboxes = [];
+        ctx.save(); ctx.translate(offX, 0);
+
+        // Wall & Checkerboard Strip
+        ctx.fillStyle = '#161822'; ctx.fillRect(0, 0, pW, h);
+        ctx.fillStyle = '#0b0c10'; ctx.fillRect(0, h * 0.56, pW, h * 0.44);
+        const ty = h * 0.44, ts = 26;
+        for (let tx = 0; tx < pW; tx += ts) {
+            for (let r = 0; r < 2; r++) {
+                ctx.fillStyle = ((Math.floor(tx / ts) + r) % 2 === 0) ? 'rgba(226,232,240,.26)' : 'rgba(10,10,14,.75)';
+                ctx.fillRect(tx, ty + r * ts, ts, ts);
             }
         }
 
-        // ==========================================
-        // 5. CCTV SECURITY CAMERA FEED RENDERER
-        // ==========================================
-        function renderCameraFeed(dt) {
-            const w = canvas.width;
-            const h = canvas.height;
-            const cam = state.currentCam;
-            const info = CAMERA_INFO[cam];
+        // Poster + Clickable Nose Honk
+        const px = pW * 0.43, py = h * 0.14, pw = pW * 0.14, ph = h * 0.27;
+        ctx.fillStyle = '#1e293b'; ctx.strokeStyle = '#64748b'; ctx.lineWidth = 3;
+        ctx.fillRect(px, py, pw, ph); ctx.strokeRect(px, py, pw, ph);
+        ctx.fillStyle = '#facc15'; ctx.font = `bold ${Math.max(12, pw * 0.13)}px Courier New`; ctx.textAlign = 'center';
+        ctx.fillText('CELEBRATE!', px + pw / 2, py + ph * 0.18);
+        drawBot('bear', px + pw / 2, py + ph * 0.62, pw / 260, false, false, 0);
+        hitboxes.push({ id: 'honk', x: offX + px + pw * 0.36, y: py + ph * 0.5, w: pw * 0.28, h: ph * 0.24 });
 
-            // Dark Surveillance Background
-            ctx.fillStyle = '#07080c';
-            ctx.fillRect(0, 0, w, h);
+        // Left & Right Doorways + Control Panels
+        const dw = pW * 0.15, dy = h * 0.12, dh = h * 0.74;
+        const lThreat = S.bots.bunny.loc === 'LEFT_DOOR' ? 'bunny' : null;
+        const rThreat = S.bots.bird.loc === 'RIGHT_DOOR' ? 'bird' : S.bots.bear.loc === 'RIGHT_DOOR' ? 'bear' : null;
 
-            if (info.audioOnly) {
-                // Kitchen Camera (Audio Only)
-                ctx.fillStyle = '#030305';
-                ctx.fillRect(0, 0, w, h);
-                ctx.fillStyle = '#94a3b8';
-                ctx.font = 'bold clamp(18px, 2.5vw, 30px) "Share Tech Mono", monospace';
-                ctx.textAlign = 'center';
-                ctx.fillText('- CAMERA DISABLED -', w / 2, h * 0.44);
-                ctx.fillStyle = '#64748b';
-                ctx.font = '18px "Share Tech Mono", monospace';
-                ctx.fillText('AUDIO ONLY FEED ACTIVE', w / 2, h * 0.50);
+        drawDoor(pW * 0.05, dy, dw, dh, S.lLight, S.lAnim, lThreat, -0.08);
+        drawPanel(pW * 0.05 + dw + 16, h * 0.42, S.lDoor, S.lLight, S.lJam, 'ld', 'll', offX);
 
-                if (state.animatronics.bird.loc === 'CAM_6') {
-                    ctx.fillStyle = '#facc15';
-                    ctx.fillText('♪ [POTS & PANS CLATTERING INSIDE] ♪', w / 2, h * 0.58);
-                }
-            } else {
-                // Slow Security Camera Auto-Pan
-                const camPan = Math.sin(performance.now() * 0.0008) * (w * 0.06);
-                ctx.save();
-                ctx.translate(camPan, 0);
+        drawDoor(pW * 0.80, dy, dw, dh, S.rLight, S.rAnim, rThreat, 0.08);
+        drawPanel(pW * 0.80 - 72, h * 0.42, S.rDoor, S.rLight, S.rJam, 'rd', 'rl', offX);
 
-                // Draw Stylized Room Architecture
-                drawRoomBackdrop(cam, w, h);
+        // Desk & Spinning Fan
+        const dx = pW * 0.28, dskY = h * 0.64, dskW = pW * 0.44;
+        ctx.fillStyle = '#27272a'; ctx.fillRect(dx, dskY, dskW, 28);
+        ctx.fillStyle = '#18181b'; ctx.fillRect(dx + 12, dskY + 28, dskW - 24, h - dskY);
 
-                // Draw Animatronics Present in Active Room
-                const a = state.animatronics;
+        const fx = dx + dskW - 90, fy = dskY - 44;
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(fx - 16, dskY - 8, 32, 10); ctx.fillRect(fx - 4, fy, 8, 40);
+        ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(fx, fy, 30, 0, 6.29); ctx.stroke();
+        ctx.save(); ctx.translate(fx, fy); ctx.rotate(S.fan); ctx.fillStyle = '#475569';
+        for (let b = 0; b < 3; b++) { ctx.rotate(2.094); ctx.fillRect(-5, -26, 10, 24); }
+        ctx.restore();
 
-                if (cam === 'CAM_1A') {
-                    // Show Stage: Bear, Bunny, Bird
-                    if (a.bunny.loc === 'CAM_1A') {
-                        drawAnimatronic(ctx, 'bunny', w * 0.30, h * 0.52, h / 540, { glowEyes: true });
-                    }
-                    if (a.bear.loc === 'CAM_1A') {
-                        drawAnimatronic(ctx, 'bear', w * 0.50, h * 0.50, h / 510, { glowEyes: true });
-                    }
-                    if (a.bird.loc === 'CAM_1A') {
-                        drawAnimatronic(ctx, 'bird', w * 0.70, h * 0.52, h / 540, { glowEyes: true });
-                    }
-                } else if (cam === 'CAM_1C') {
-                    // Pirate Cove Stages 0..3
-                    drawPirateCove(w, h, a.fox.stage);
-                } else {
-                    // Standard Rooms: Render any animatronic located here
-                    const occupants = [];
-                    if (a.bear.loc === cam) occupants.push('bear');
-                    if (a.bunny.loc === cam) occupants.push('bunny');
-                    if (a.bird.loc === cam) occupants.push('bird');
+        if (!S.lLight && !S.rLight) { ctx.fillStyle = 'rgba(0,0,0,.26)'; ctx.fillRect(0, 0, pW, h); }
+        ctx.restore();
+    }
 
-                    occupants.forEach((who, idx) => {
-                        const posX = w * (0.42 + idx * 0.18);
-                        const posY = (cam === 'CAM_2B' || cam === 'CAM_4B') ? h * 0.62 : h * 0.55;
-                        const scale = (cam === 'CAM_2B' || cam === 'CAM_4B') ? h / 360 : h / 480;
-                        // Bear hides in shadows with glowing eyes in hallways
-                        const isShadowBear = who === 'bear' && cam !== 'CAM_1A';
-                        drawAnimatronic(ctx, who, posX, posY, scale, {
-                            silhouette: isShadowBear,
-                            glowEyes: true,
-                            headTilt: idx % 2 === 0 ? -0.1 : 0.12
-                        });
-                    });
-
-                    // Foxy Sprinting Down West Hall (CAM_2A)
-                    if (cam === 'CAM_2A' && a.fox.stage === 3 && a.fox.sprintTimer > 0) {
-                        const progress = 1 - (a.fox.sprintTimer / 3.2);
-                        const fx = w * 0.45;
-                        const fy = h * (0.44 + progress * 0.25);
-                        const fScale = (h / 580) * (0.7 + progress * 1.1);
-                        drawAnimatronic(ctx, 'fox', fx, fy, fScale, {
-                            glowEyes: true,
-                            mouthOpen: 1,
-                            headTilt: Math.sin(performance.now() * 0.04) * 0.18
-                        });
-                    }
-                }
-
-                ctx.restore();
-            }
-
-            // Camera Switch White Static Burst
-            if (state.staticFlashTimer > 0) {
-                ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(0.85, state.staticFlashTimer * 3)})`;
-                ctx.fillRect(0, 0, w, h);
-            }
-
-            // Procedural CRT Grain / Noise Overlay
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.045)';
-            for (let i = 0; i < 95; i++) {
-                const nx = Math.random() * w;
-                const ny = Math.random() * h;
-                const nw = 10 + Math.random() * 90;
-                ctx.fillRect(nx, ny, nw, 2);
-            }
-
-            // White Camera Feed Outer Border
-            ctx.strokeStyle = 'rgba(248, 250, 252, 0.75)';
-            ctx.lineWidth = 3;
-            ctx.strokeRect(14, 14, w - 28, h - 28);
-
-            // Blinking Red REC Dot
-            if (Math.floor(performance.now() / 550) % 2 === 0) {
-                ctx.fillStyle = '#ef4444';
-                ctx.beginPath();
-                ctx.arc(44, 44, 9, 0, Math.PI * 2);
-                ctx.fill();
-            }
-            ctx.fillStyle = '#f8fafc';
-            ctx.font = 'bold 18px "Share Tech Mono", monospace';
-            ctx.textAlign = 'left';
-            ctx.fillText('REC', 62, 50);
-
-            // Room Title above Map
-            ctx.font = 'bold 22px "Share Tech Mono", monospace';
-            ctx.textAlign = 'right';
-            ctx.fillStyle = '#f8fafc';
-            ctx.fillText(`${cam.replace('_', ' ')} - ${info.name}`, w - 32, h - 375);
+    function drawDoor(x, y, w, h, light, anim, who, tilt) {
+        ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+        ctx.fillStyle = light ? '#ca8a04' : '#040406';
+        ctx.fillRect(x, y, w, h);
+        if (light && who) drawBot(who, x + w * 0.5, y + h * 0.58, w / 165, false, false, tilt);
+        if (anim > 0.01) {
+            const ch = h * anim;
+            ctx.fillStyle = '#475569'; ctx.fillRect(x, y, w, ch);
+            if (ch > 20) { ctx.fillStyle = '#eab308'; ctx.fillRect(x, y + ch - 20, w, 20); }
         }
+        ctx.restore();
+        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 9; ctx.strokeRect(x, y, w, h);
+    }
 
-        function drawRoomBackdrop(cam, w, h) {
-            // Floor & Wall Perspective Lines
-            const grad = ctx.createRadialGradient(w * 0.5, h * 0.45, 30, w * 0.5, h * 0.5, w * 0.65);
-            grad.addColorStop(0, '#272a38');
-            grad.addColorStop(1, '#090a0f');
-            ctx.fillStyle = grad;
-            ctx.fillRect(-100, 0, w + 200, h);
+    function drawPanel(x, y, dOn, lOn, jam, dId, lId, offX) {
+        ctx.fillStyle = '#1e293b'; ctx.strokeStyle = '#475569'; ctx.lineWidth = 2;
+        ctx.fillRect(x, y, 54, 114); ctx.strokeRect(x, y, 54, 114);
+        ctx.fillStyle = jam ? '#450a0a' : dOn ? '#ef4444' : '#7f1d1d';
+        ctx.fillRect(x + 8, y + 10, 38, 40);
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 11px Courier New'; ctx.textAlign = 'center';
+        ctx.fillText(jam ? 'ERR' : 'DOOR', x + 27, y + 34);
 
-            ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
-            ctx.lineWidth = 2;
+        ctx.fillStyle = jam ? '#27272a' : lOn ? '#fef08a' : '#52525b';
+        ctx.fillRect(x + 8, y + 62, 38, 40);
+        ctx.fillStyle = lOn ? '#09090b' : '#f8fafc';
+        ctx.fillText('LIGHT', x + 27, y + 86);
 
-            if (cam === 'CAM_1A') {
-                // Show Stage Curtains & Wooden Platform
-                ctx.fillStyle = '#3f1118';
-                ctx.fillRect(w * 0.12, h * 0.08, w * 0.76, h * 0.65);
-                ctx.fillStyle = '#1e1b18';
-                ctx.fillRect(w * 0.10, h * 0.70, w * 0.80, h * 0.14);
-            } else if (cam === 'CAM_1B') {
-                // Dining Tables with Party Hats
-                for (let row = 0; row < 2; row++) {
-                    const ty = h * (0.58 + row * 0.18);
-                    ctx.fillStyle = '#cbd5e1';
-                    ctx.fillRect(w * 0.18, ty, w * 0.64, 14);
-                    ctx.fillStyle = '#ef4444';
-                    ctx.fillRect(w * 0.18, ty + 14, w * 0.64, 16);
-                }
-            } else if (cam === 'CAM_5') {
-                // Backstage Spare Heads on Shelves
-                ctx.fillStyle = '#1e293b';
-                ctx.fillRect(w * 0.15, h * 0.28, w * 0.70, 10);
-                ctx.fillRect(w * 0.15, h * 0.54, w * 0.70, 10);
-                drawAnimatronic(ctx, 'bunny', w * 0.26, h * 0.22, 0.35, { glowEyes: false });
-                drawAnimatronic(ctx, 'bear', w * 0.74, h * 0.22, 0.35, { glowEyes: false });
-            } else {
-                // Corridor / Closet Perspective Grid
-                ctx.strokeRect(w * 0.28, h * 0.22, w * 0.44, h * 0.52);
-                ctx.beginPath();
-                ctx.moveTo(0, 0); ctx.lineTo(w * 0.28, h * 0.22);
-                ctx.moveTo(w, 0); ctx.lineTo(w * 0.72, h * 0.22);
-                ctx.moveTo(0, h); ctx.lineTo(w * 0.28, h * 0.74);
-                ctx.moveTo(w, h); ctx.lineTo(w * 0.72, h * 0.74);
-                ctx.stroke();
+        hitboxes.push({ id: dId, x: offX + x + 6, y: y + 8, w: 42, h: 44 });
+        hitboxes.push({ id: lId, x: offX + x + 6, y: y + 60, w: 42, h: 44 });
+    }
+
+    function renderCam() {
+        const w = canvas.width, h = canvas.height, c = S.cam, b = S.bots;
+        ctx.fillStyle = '#07080c'; ctx.fillRect(0, 0, w, h);
+
+        if (c === 'CAM_6') {
+            ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 24px Courier New'; ctx.textAlign = 'center';
+            ctx.fillText('- CAMERA DISABLED (AUDIO ONLY) -', w / 2, h * 0.46);
+            if (b.bird.loc === 'CAM_6') {
+                ctx.fillStyle = '#facc15'; ctx.font = '18px Courier New';
+                ctx.fillText('[POTS & PANS CLATTERING]', w / 2, h * 0.54);
             }
-        }
-
-        function drawPirateCove(w, h, stage) {
-            ctx.fillStyle = '#0d0b14';
-            ctx.fillRect(-100, 0, w + 200, h);
-
-            // Purple Starry Curtains
-            const gap = stage === 0 ? 12 : stage === 1 ? 85 : stage === 2 ? 175 : 280;
-            ctx.fillStyle = '#3b0764';
-            ctx.fillRect(w * 0.14, h * 0.10, (w * 0.36) - gap * 0.5, h * 0.72);
-            ctx.fillRect(w * 0.50 + gap * 0.5, h * 0.10, (w * 0.36) - gap * 0.5, h * 0.72);
-
-            // Foxy inside curtain (Stages 1 & 2)
-            if (stage === 1 || stage === 2) {
-                drawAnimatronic(
-                    ctx,
-                    'fox',
-                    w * 0.50,
-                    h * 0.54,
-                    stage === 1 ? h / 580 : h / 460,
-                    { glowEyes: true, headTilt: 0.14 }
-                );
-            }
-
-            // "OUT OF ORDER" / "IT'S ME" Sign
-            ctx.fillStyle = '#451a03';
-            ctx.strokeStyle = '#92400e';
-            ctx.lineWidth = 3;
-            ctx.fillRect(w * 0.16, h * 0.62, 165, 58);
-            ctx.strokeRect(w * 0.16, h * 0.62, 165, 58);
-            ctx.fillStyle = stage === 3 ? '#ef4444' : '#fef3c7';
-            ctx.font = 'bold 16px "Share Tech Mono", monospace';
-            ctx.textAlign = 'center';
-            ctx.fillText(stage === 3 ? "IT'S ME" : 'OUT OF ORDER', w * 0.16 + 82, h * 0.62 + 34);
-        }
-
-        // ==========================================
-        // 6. HUD & CINEMATIC SCREEN RENDERERS
-        // ==========================================
-        function renderGameplayHUD() {
-            const w = canvas.width;
-            const h = canvas.height;
-
-            // Top-Right: Clock & Night Number
-            const displayHour = state.currentHour === 0 ? '12' : String(state.currentHour);
-            ctx.textAlign = 'right';
-            ctx.fillStyle = '#f8fafc';
-            ctx.font = 'bold clamp(24px, 3.2vw, 38px) "Share Tech Mono", monospace';
-            ctx.fillText(`${displayHour} AM`, w - 26, 78);
-
-            ctx.fillStyle = '#cbd5e1';
-            ctx.font = 'bold 18px "Share Tech Mono", monospace';
-            const nightLabel = state.isCustomNight ? 'CUSTOM NIGHT' : `NIGHT ${state.night}`;
-            ctx.fillText(nightLabel, w - 26, 104);
-
-            // Bottom-Left: Power Left & Usage Bars
-            ctx.textAlign = 'left';
-            ctx.fillStyle = '#f8fafc';
-            ctx.font = 'bold 20px "Share Tech Mono", monospace';
-            ctx.fillText(`POWER LEFT: ${Math.max(0, Math.ceil(state.power))}%`, 26, h - 62);
-
-            ctx.fillText('USAGE:', 26, h - 28);
-            const barColors = ['#22c55e', '#84cc16', '#eab308', '#f97316', '#ef4444'];
-            for (let b = 0; b < 5; b++) {
-                const bx = 104 + b * 24;
-                const by = h - 46;
-                if (b < state.usageBars) {
-                    ctx.fillStyle = barColors[b];
-                    ctx.fillRect(bx, by, 18, 22);
-                } else {
-                    ctx.strokeStyle = '#475569';
-                    ctx.lineWidth = 1.5;
-                    ctx.strokeRect(bx, by, 18, 22);
-                }
-            }
-        }
-
-        function renderTitleBackdrop() {
-            const w = canvas.width;
-            const h = canvas.height;
-            ctx.fillStyle = '#050507';
-            ctx.fillRect(0, 0, w, h);
-
-            // Twitching Fredbear Silhouette on Right Side of Title Screen
-            const twitch = Math.random() < 0.08 ? (Math.random() - 0.5) * 0.25 : 0;
-            const glitchX = Math.random() < 0.05 ? (Math.random() - 0.5) * 18 : 0;
-            drawAnimatronic(ctx, 'bear', w * 0.72 + glitchX, h * 0.55, h / 320, {
-                silhouette: Math.random() > 0.12,
-                glowEyes: true,
-                headTilt: twitch
-            });
-        }
-
-        function renderNightIntro() {
-            const w = canvas.width;
-            const h = canvas.height;
-            ctx.fillStyle = '#000';
-            ctx.fillRect(0, 0, w, h);
-
-            ctx.fillStyle = '#f8fafc';
-            ctx.textAlign = 'center';
-            ctx.font = 'bold clamp(28px, 4vw, 48px) "Share Tech Mono", monospace';
-            ctx.fillText('12:00 AM', w / 2, h * 0.45);
-
-            ctx.fillStyle = '#94a3b8';
-            ctx.font = 'bold clamp(20px, 2.8vw, 34px) "Share Tech Mono", monospace';
-            const label = state.isCustomNight ? 'Custom Night' : `Night ${state.night}`;
-            ctx.fillText(label, w / 2, h * 0.53);
-        }
-
-        function renderPowerOut() {
-            const w = canvas.width;
-            const h = canvas.height;
-            ctx.fillStyle = '#020203';
-            ctx.fillRect(0, 0, w, h);
-
-            // Stage 1: Glowing Fredbear Eyes in Left Doorway blinking with Toreador March
-            if (state.powerOutStage === 1) {
-                const blink = Math.sin(performance.now() * 0.025) > -0.2;
-                if (blink) {
-                    drawAnimatronic(ctx, 'bear', w * 0.22, h * 0.52, h / 460, {
-                        silhouette: true,
-                        glowEyes: true
-                    });
-                }
-            }
-        }
-
-        function renderJumpscare() {
-            const w = canvas.width;
-            const h = canvas.height;
-
-            // Strobe red/black flashing background
-            const flash = Math.floor(performance.now() / 45) % 2 === 0;
-            ctx.fillStyle = flash ? '#450a0a' : '#030305';
-            ctx.fillRect(0, 0, w, h);
-
-            const shakeX = (Math.random() - 0.5) * 48;
-            const shakeY = (Math.random() - 0.5) * 48;
-            const zoom = (h / 230) + Math.sin(performance.now() * 0.06) * 0.25;
-
-            drawAnimatronic(ctx, state.jumpscareWho, w / 2 + shakeX, h * 0.58 + shakeY, zoom, {
-                jumpscare: true,
-                glowEyes: true,
-                headTilt: (Math.random() - 0.5) * 0.25
-            });
-        }
-
-        function renderSixAM() {
-            const w = canvas.width;
-            const h = canvas.height;
-            ctx.fillStyle = '#000';
-            ctx.fillRect(0, 0, w, h);
-
-            // Animated roll from 5:59 AM -> 6:00 AM
-            const progress = Math.min(1, state.sixAmClockAnim / 2.2);
-            const offsetY = progress * 64;
-
+        } else {
             ctx.save();
-            ctx.beginPath();
-            ctx.rect(w / 2 - 180, h * 0.40, 360, 66);
-            ctx.clip();
+            ctx.translate(Math.sin(performance.now() * 0.0008) * (w * 0.05), 0);
+            ctx.fillStyle = '#181a24'; ctx.fillRect(-80, 0, w + 160, h);
+            ctx.strokeStyle = 'rgba(148,163,184,.18)'; ctx.lineWidth = 2;
+            ctx.strokeRect(w * 0.26, h * 0.2, w * 0.48, h * 0.56);
 
-            ctx.fillStyle = '#f8fafc';
-            ctx.font = 'bold 54px "Share Tech Mono", monospace';
-            ctx.textAlign = 'center';
-            ctx.fillText('5 AM', w / 2, h * 0.40 + 50 - offsetY);
-            ctx.fillText('6 AM', w / 2, h * 0.40 + 114 - offsetY);
-            ctx.restore();
-
-            if (progress >= 1) {
-                ctx.fillStyle = '#fbbf24';
-                ctx.font = '22px "Share Tech Mono", monospace';
-                ctx.textAlign = 'center';
-                ctx.fillText('SHIFT COMPLETE - SURVIVED UNTIL DAWN', w / 2, h * 0.58);
-            }
-        }
-
-        function renderGameOver() {
-            const w = canvas.width;
-            const h = canvas.height;
-            ctx.fillStyle = '#050507';
-            ctx.fillRect(0, 0, w, h);
-
-            // Static burst
-            ctx.fillStyle = 'rgba(255,255,255,0.06)';
-            for (let i = 0; i < 140; i++) {
-                ctx.fillRect(Math.random() * w, Math.random() * h, 60, 2);
-            }
-
-            ctx.fillStyle = '#dc2626';
-            ctx.font = 'bold clamp(34px, 5vw, 62px) "Share Tech Mono", monospace';
-            ctx.textAlign = 'center';
-            ctx.fillText('GAME OVER', w / 2, h * 0.48);
-
-            ctx.fillStyle = '#94a3b8';
-            ctx.font = '18px "Share Tech Mono", monospace';
-            ctx.fillText('RETURNING TO SECURITY TERMINAL...', w / 2, h * 0.56);
-        }
-
-        // ==========================================
-        // 7. ANIMATRONIC AI & SIMULATION UPDATE
-        // ==========================================
-        function startNight(nightNum, isCustom = false) {
-            audio.init();
-            state.night = nightNum;
-            state.isCustomNight = isCustom;
-            state.aiLevels = isCustom
-                ? { ...state.customAI }
-                : { ...NIGHT_PRESETS[nightNum] };
-
-            state.elapsedNightTime = 0;
-            state.currentHour = 0;
-            state.power = 100.0;
-            state.usageBars = 1;
-
-            state.panX = 0.5;
-            state.targetPanX = 0.5;
-            state.leftDoorClosed = false;
-            state.rightDoorClosed = false;
-            state.leftDoorAnim = 0;
-            state.rightDoorAnim = 0;
-            state.leftLightOn = false;
-            state.rightLightOn = false;
-            state.leftDoorJammed = false;
-            state.rightDoorJammed = false;
-
-            state.monitorOpen = false;
-            state.monitorFlipAnim = 0;
-            state.currentCam = 'CAM_1A';
-            state.staticFlashTimer = 0;
-
-            state.animatronics = {
-                bear:  { loc: 'CAM_1A', moveTimer: 0, attackTimer: 0 },
-                bunny: { loc: 'CAM_1A', moveTimer: 0, attackTimer: 0 },
-                bird:  { loc: 'CAM_1A', moveTimer: 0, attackTimer: 0 },
-                fox:   { stage: 0, moveTimer: 0, sprintTimer: 0, knockCount: 0, lockoutTimer: 0 }
-            };
-
-            state.mode = 'NIGHT_INTRO';
-            state.stateTimer = 2.4;
-
-            updateOverlayVisibility();
-        }
-
-        function updateAI(dt) {
-            const levels = state.aiLevels;
-            const a = state.animatronics;
-
-            // Hour-based aggression boost (2 AM, 3 AM, 4 AM)
-            const hourBonus = state.currentHour >= 4 ? 2 : state.currentHour >= 2 ? 1 : 0;
-
-            // 1. BUNNY AI (Stage -> Dining -> Backstage -> West Hall -> Closet -> West Corner -> Left Door)
-            const bunnyLevel = levels.bunny > 0 ? Math.min(20, levels.bunny + hourBonus) : 0;
-            if (bunnyLevel > 0) {
-                a.bunny.moveTimer += dt;
-                if (a.bunny.moveTimer >= 4.97) {
-                    a.bunny.moveTimer = 0;
-                    if (Math.ceil(Math.random() * 20) <= bunnyLevel) {
-                        advanceBunny();
-                    }
-                }
-                // Attack check when at Left Door
-                if (a.bunny.loc === 'LEFT_DOOR') {
-                    a.bunny.attackTimer += dt;
-                    if (a.bunny.attackTimer >= 4.8) {
-                        if (state.leftDoorClosed) {
-                            // Blocked! Retreats back to Dining Area
-                            a.bunny.loc = 'CAM_1B';
-                            a.bunny.attackTimer = 0;
-                            audio.playFootsteps(-0.7);
-                        } else {
-                            // Jams Left Door & Light; jumpscares when monitor is lowered or after delay
-                            state.leftDoorJammed = true;
-                            state.leftLightOn = false;
-                            if (!state.monitorOpen || a.bunny.attackTimer >= 9.0) {
-                                triggerJumpscare('bunny');
-                            }
-                        }
-                    }
-                }
-            }
-
-            // 2. BIRD AI (Stage -> Dining -> Kitchen -> East Hall -> East Corner -> Right Door)
-            const birdLevel = levels.bird > 0 ? Math.min(20, levels.bird + hourBonus) : 0;
-            if (birdLevel > 0) {
-                a.bird.moveTimer += dt;
-                if (a.bird.moveTimer >= 4.98) {
-                    a.bird.moveTimer = 0;
-                    if (Math.ceil(Math.random() * 20) <= birdLevel) {
-                        advanceBird();
-                    }
-                }
-                if (a.bird.loc === 'RIGHT_DOOR') {
-                    a.bird.attackTimer += dt;
-                    if (a.bird.attackTimer >= 4.8) {
-                        if (state.rightDoorClosed) {
-                            a.bird.loc = 'CAM_1B';
-                            a.bird.attackTimer = 0;
-                            audio.playFootsteps(0.7);
-                        } else {
-                            state.rightDoorJammed = true;
-                            state.rightLightOn = false;
-                            if (!state.monitorOpen || a.bird.attackTimer >= 9.0) {
-                                triggerJumpscare('bird');
-                            }
-                        }
-                    }
-                }
-            }
-
-            // 3. BEAR AI (Stage -> Dining -> East Hall -> East Corner -> Right Door; freezes when watched)
-            const bearLevel = levels.bear > 0 ? Math.min(20, levels.bear + hourBonus) : 0;
-            if (bearLevel > 0) {
-                a.bear.moveTimer += dt;
-                const beingWatched = state.monitorOpen && state.currentCam === a.bear.loc;
-                if (a.bear.moveTimer >= 3.85) {
-                    a.bear.moveTimer = 0;
-                    if (!beingWatched && Math.ceil(Math.random() * 20) <= bearLevel) {
-                        advanceBear();
-                    }
-                }
-                if (a.bear.loc === 'RIGHT_DOOR') {
-                    a.bear.attackTimer += dt;
-                    if (a.bear.attackTimer >= 3.5) {
-                        if (state.rightDoorClosed) {
-                            a.bear.loc = 'CAM_4A';
-                            a.bear.attackTimer = 0;
-                        } else {
-                            triggerJumpscare('bear');
-                        }
-                    }
-                }
-            }
-
-            // 4. FOX AI (Pirate Cove stages 0..3 -> Sprints down West Hall)
-            const foxLevel = levels.fox > 0 ? Math.min(20, levels.fox + hourBonus) : 0;
-            if (foxLevel > 0) {
-                if (state.monitorOpen) {
-                    // Watching cameras locks Foxy briefly
-                    a.fox.lockoutTimer = 1.6;
-                } else if (a.fox.lockoutTimer > 0) {
-                    a.fox.lockoutTimer -= dt;
-                }
-
-                if (a.fox.stage < 3) {
-                    a.fox.moveTimer += dt;
-                    if (a.fox.moveTimer >= 5.01) {
-                        a.fox.moveTimer = 0;
-                        if (a.fox.lockoutTimer <= 0 && Math.ceil(Math.random() * 20) <= foxLevel) {
-                            a.fox.stage++;
-                            if (state.monitorOpen && state.currentCam === 'CAM_1C') {
-                                state.staticFlashTimer = 0.25;
-                            }
-                            if (a.fox.stage === 3) {
-                                // Foxy leaves Pirate Cove and prepares sprint
-                                a.fox.sprintTimer = 16.0;
-                            }
-                        }
-                    }
-                } else {
-                    // Stage 3: Sprinting down West Hall!
-                    // Viewing CAM_2A triggers immediate sprint countdown (3.2s)
-                    if (state.monitorOpen && state.currentCam === 'CAM_2A' && a.fox.sprintTimer > 3.2) {
-                        a.fox.sprintTimer = 3.2;
-                        audio.playFootsteps(-0.8);
-                    }
-                    a.fox.sprintTimer -= dt;
-                    if (a.fox.sprintTimer <= 0) {
-                        if (state.leftDoorClosed) {
-                            // Bangs heavily on Left Door, draining extra power!
-                            audio.playFoxyKnock();
-                            const drain = 1 + a.fox.knockCount * 5;
-                            state.power = Math.max(0, state.power - drain);
-                            a.fox.knockCount++;
-                            a.fox.stage = Math.random() < 0.5 ? 0 : 1;
-                            a.fox.moveTimer = 0;
-                        } else {
-                            triggerJumpscare('fox');
-                        }
-                    }
-                }
-            }
-        }
-
-        function advanceBunny() {
-            const b = state.animatronics.bunny;
-            const map = {
-                CAM_1A: ['CAM_1B', 'CAM_5'],
-                CAM_1B: ['CAM_5', 'CAM_2A'],
-                CAM_5:  ['CAM_1B', 'CAM_2A'],
-                CAM_2A: ['CAM_3', 'CAM_2B'],
-                CAM_3:  ['CAM_2A', 'LEFT_DOOR'],
-                CAM_2B: ['LEFT_DOOR']
-            };
-            const choices = map[b.loc];
-            if (choices) {
-                const prevCam = b.loc;
-                b.loc = choices[Math.floor(Math.random() * choices.length)];
-                b.attackTimer = 0;
-                audio.playFootsteps(-0.5);
-                if (state.monitorOpen && (state.currentCam === prevCam || state.currentCam === b.loc)) {
-                    state.staticFlashTimer = 0.22;
-                }
-            }
-        }
-
-        function advanceBird() {
-            const c = state.animatronics.bird;
-            const map = {
-                CAM_1A: ['CAM_1B'],
-                CAM_1B: ['CAM_6', 'CAM_4A'],
-                CAM_6:  ['CAM_4A', 'CAM_1B'],
-                CAM_4A: ['CAM_4B'],
-                CAM_4B: ['RIGHT_DOOR']
-            };
-            const choices = map[c.loc];
-            if (choices) {
-                const prevCam = c.loc;
-                c.loc = choices[Math.floor(Math.random() * choices.length)];
-                c.attackTimer = 0;
-                if (c.loc === 'CAM_6') {
-                    audio.playKitchenClatter();
-                } else {
-                    audio.playFootsteps(0.5);
-                }
-                if (state.monitorOpen && (state.currentCam === prevCam || state.currentCam === c.loc)) {
-                    state.staticFlashTimer = 0.22;
-                }
-            }
-        }
-
-        function advanceBear() {
-            const f = state.animatronics.bear;
-            // Bear stays on stage until Bunny & Bird have left
-            if (f.loc === 'CAM_1A' && (state.animatronics.bunny.loc === 'CAM_1A' || state.animatronics.bird.loc === 'CAM_1A')) {
-                return;
-            }
-            const order = ['CAM_1A', 'CAM_1B', 'CAM_4A', 'CAM_4B', 'RIGHT_DOOR'];
-            const idx = order.indexOf(f.loc);
-            if (idx >= 0 && idx < order.length - 1) {
-                f.loc = order[idx + 1];
-                f.attackTimer = 0;
-                audio.playFootsteps(0.6);
-            }
-        }
-
-        function triggerJumpscare(who) {
-            if (state.mode === 'JUMPSCARE' || state.mode === 'SIX_AM') return;
-            state.mode = 'JUMPSCARE';
-            state.jumpscareWho = who;
-            state.stateTimer = 1.45;
-            state.monitorOpen = false;
-            audio.setAmbience(false, false, false);
-            audio.playJumpscare();
-            updateOverlayVisibility();
-        }
-
-        function triggerPowerOutage() {
-            state.mode = 'POWER_OUT';
-            state.powerOutStage = 0;
-            state.stateTimer = 3.0 + Math.random() * 3.0;
-            state.leftDoorClosed = false;
-            state.rightDoorClosed = false;
-            state.leftLightOn = false;
-            state.rightLightOn = false;
-            state.monitorOpen = false;
-            audio.setAmbience(false, false, false);
-            audio.playPowerDown();
-            updateOverlayVisibility();
-        }
-
-        function triggerSixAM() {
-            state.mode = 'SIX_AM';
-            state.sixAmClockAnim = 0;
-            state.stateTimer = 5.4;
-            state.monitorOpen = false;
-            audio.setAmbience(false, false, false);
-            audio.play6AMChime();
-            updateOverlayVisibility();
-
-            // Progress Unlock & Stars
-            if (!state.isCustomNight) {
-                if (state.night < 5 && saveData.unlockedNight <= state.night) {
-                    saveData.unlockedNight = state.night + 1;
-                }
-                if (state.night === 5 && saveData.stars < 1) saveData.stars = 1;
-                if (state.night === 6 && saveData.stars < 2) saveData.stars = 2;
-                persistSave();
-            } else if (
-                state.customAI.bear === 20 &&
-                state.customAI.bunny === 20 &&
-                state.customAI.bird === 20 &&
-                state.customAI.fox === 20
-            ) {
-                saveData.stars = 3;
-                persistSave();
-            }
-        }
-
-        // ==========================================
-        // 8. MAIN SIMULATION LOOP
-        // ==========================================
-        let lastTime = performance.now();
-
-        function update(dt) {
-            if (state.mode === 'NIGHT_INTRO') {
-                state.stateTimer -= dt;
-                if (state.stateTimer <= 0) {
-                    state.mode = 'PLAYING';
-                    audio.setAmbience(true, false, false);
-                    updateOverlayVisibility();
-                }
-                return;
-            }
-
-            if (state.mode === 'PLAYING') {
-                // 1. Night Clock Progression
-                state.elapsedNightTime += dt;
-                const newHour = Math.floor(state.elapsedNightTime / HOUR_DURATION_SEC);
-                if (newHour > state.currentHour) {
-                    state.currentHour = newHour;
-                    if (state.currentHour >= 6) {
-                        triggerSixAM();
-                        return;
-                    }
-                }
-
-                // 2. Power Usage & Drain
-                let bars = 1; // Passive desk fan & office lights
-                if (state.leftDoorClosed) bars++;
-                if (state.rightDoorClosed) bars++;
-                if (state.leftLightOn || state.rightLightOn) bars++;
-                if (state.monitorOpen) bars++;
-                state.usageBars = bars;
-
-                // Drain rate calibrated so 1 bar lasts all night (~16% per hour), while 4-5 bars drain rapidly
-                const drainPerSec = 0.145 * Math.pow(bars, 1.38);
-                state.power -= drainPerSec * dt;
-
-                if (state.power <= 0) {
-                    state.power = 0;
-                    triggerPowerOutage();
-                    return;
-                }
-
-                // 3. Smooth Camera Panning & Door Animations
-                state.panX += (state.targetPanX - state.panX) * Math.min(1, dt * 9);
-                const lTarget = state.leftDoorClosed ? 1 : 0;
-                const rTarget = state.rightDoorClosed ? 1 : 0;
-                state.leftDoorAnim += (lTarget - state.leftDoorAnim) * Math.min(1, dt * 14);
-                state.rightDoorAnim += (rTarget - state.rightDoorAnim) * Math.min(1, dt * 14);
-                state.fanAngle += dt * 26;
-
-                if (state.staticFlashTimer > 0) {
-                    state.staticFlashTimer = Math.max(0, state.staticFlashTimer - dt);
-                }
-
-                // 4. Update Animatronic AI
-                updateAI(dt);
-                updateCameraAlertIndicators();
-                return;
-            }
-
-            if (state.mode === 'POWER_OUT') {
-                // Time still advances during blackout—you can survive at 99% of 5 AM!
-                state.elapsedNightTime += dt;
-                if (Math.floor(state.elapsedNightTime / HOUR_DURATION_SEC) >= 6) {
-                    audio.stopMusicBox();
-                    triggerSixAM();
-                    return;
-                }
-
-                state.leftDoorAnim += (0 - state.leftDoorAnim) * Math.min(1, dt * 10);
-                state.rightDoorAnim += (0 - state.rightDoorAnim) * Math.min(1, dt * 10);
-
-                state.stateTimer -= dt;
-                if (state.stateTimer <= 0) {
-                    if (state.powerOutStage === 0) {
-                        state.powerOutStage = 1;
-                        state.stateTimer = 5.5 + Math.random() * 4.5;
-                        audio.startMusicBox();
-                    } else if (state.powerOutStage === 1) {
-                        state.powerOutStage = 2;
-                        state.stateTimer = 1.8 + Math.random() * 2.0;
-                        audio.stopMusicBox();
-                    } else {
-                        triggerJumpscare('bear');
-                    }
-                }
-                return;
-            }
-
-            if (state.mode === 'JUMPSCARE') {
-                state.stateTimer -= dt;
-                if (state.stateTimer <= 0) {
-                    state.mode = 'GAME_OVER';
-                    state.stateTimer = 3.2;
-                }
-                return;
-            }
-
-            if (state.mode === 'GAME_OVER' || state.mode === 'SIX_AM') {
-                if (state.mode === 'SIX_AM') state.sixAmClockAnim += dt;
-                state.stateTimer -= dt;
-                if (state.stateTimer <= 0) {
-                    returnToTitle();
-                }
-            }
-        }
-
-        function render(dt) {
-            switch (state.mode) {
-                case 'TITLE':
-                    renderTitleBackdrop();
-                    break;
-                case 'NIGHT_INTRO':
-                    renderNightIntro();
-                    break;
-                case 'PLAYING':
-                    if (state.monitorOpen) {
-                        renderCameraFeed(dt);
-                    } else {
-                        renderOfficeView(dt);
-                    }
-                    renderGameplayHUD();
-                    break;
-                case 'POWER_OUT':
-                    renderPowerOut();
-                    break;
-                case 'JUMPSCARE':
-                    renderJumpscare();
-                    break;
-                case 'SIX_AM':
-                    renderSixAM();
-                    break;
-                case 'GAME_OVER':
-                    renderGameOver();
-                    break;
-            }
-        }
-
-        function gameLoop(now) {
-            requestAnimationFrame(gameLoop);
-            const dt = Math.min(0.1, (now - lastTime) / 1000);
-            lastTime = now;
-
-            update(dt);
-            render(dt);
-        }
-
-        // ==========================================
-        // 9. UI & INPUT INTERACTION HANDLERS
-        // ==========================================
-        function updateOverlayVisibility() {
-            const titleEl = document.getElementById('title-screen');
-            const customEl = document.getElementById('custom-night-screen');
-            const monBar = document.getElementById('monitor-toggle-bar');
-            const cctvUi = document.getElementById('cctv-ui');
-            const quitBtn = document.getElementById('btn-quit');
-            const panL = document.getElementById('pan-left');
-            const panR = document.getElementById('pan-right');
-
-            titleEl.classList.toggle('hidden', state.mode !== 'TITLE');
-            customEl.classList.add('hidden');
-
-            const inPlay = state.mode === 'PLAYING';
-            monBar.classList.toggle('hidden', !inPlay);
-            quitBtn.classList.toggle('hidden', state.mode === 'TITLE');
-            cctvUi.classList.toggle('hidden', !(inPlay && state.monitorOpen));
-            panL.classList.toggle('hidden', !(inPlay && !state.monitorOpen));
-            panR.classList.toggle('hidden', !(inPlay && !state.monitorOpen));
-
-            document.getElementById('monitor-bar-text').textContent = state.monitorOpen
-                ? '▼ LOWER SECURITY MONITOR [SPACE / S] ▼'
-                : '▲ OPEN SECURITY MONITOR [SPACE / S] ▲';
-
-            if (state.mode === 'TITLE') {
-                refreshTitleMenu();
-            }
-        }
-
-        function refreshTitleMenu() {
-            document.getElementById('continue-night-label').textContent = `NIGHT ${saveData.unlockedNight}`;
-            document.getElementById('btn-night-6').classList.toggle('hidden', saveData.unlockedNight < 5 && saveData.stars === 0);
-            document.getElementById('btn-custom-night').classList.toggle('hidden', saveData.unlockedNight < 5 && saveData.stars === 0);
-            // Allow players to explore Custom Night & Night 6 anytime via unlock or full access
-            document.getElementById('btn-night-6').classList.remove('hidden');
-            document.getElementById('btn-custom-night').classList.remove('hidden');
-
-            document.getElementById('stars-display').textContent = '★'.repeat(saveData.stars);
-        }
-
-        function returnToTitle() {
-            state.mode = 'TITLE';
-            audio.setAmbience(false, false, false);
-            audio.stopMusicBox();
-            updateOverlayVisibility();
-        }
-
-        function toggleMonitor() {
-            if (state.mode !== 'PLAYING') return;
-            state.monitorOpen = !state.monitorOpen;
-            if (state.monitorOpen) {
-                // Turn off hallway lights when flipping up monitor
-                state.leftLightOn = false;
-                state.rightLightOn = false;
-                state.staticFlashTimer = 0.28;
-                audio.playMonitorFlip(true);
+            if (c === 'CAM_1A') {
+                ctx.fillStyle = '#3f1118'; ctx.fillRect(w * 0.14, h * 0.1, w * 0.72, h * 0.64);
+                if (b.bunny.loc === 'CAM_1A') drawBot('bunny', w * 0.30, h * 0.52, h / 540);
+                if (b.bear.loc === 'CAM_1A') drawBot('bear', w * 0.50, h * 0.50, h / 510);
+                if (b.bird.loc === 'CAM_1A') drawBot('bird', w * 0.70, h * 0.52, h / 540);
+            } else if (c === 'CAM_1C') {
+                const gap = [12, 80, 170, 270][b.fox.stage];
+                ctx.fillStyle = '#3b0764';
+                ctx.fillRect(w * 0.15, h * 0.12, w * 0.35 - gap * 0.5, h * 0.7);
+                ctx.fillRect(w * 0.50 + gap * 0.5, h * 0.12, w * 0.35 - gap * 0.5, h * 0.7);
+                if (b.fox.stage === 1 || b.fox.stage === 2) drawBot('fox', w * 0.5, h * 0.54, h / 500, false, false, 0.14);
+                ctx.fillStyle = '#451a03'; ctx.fillRect(w * 0.16, h * 0.62, 155, 50);
+                ctx.fillStyle = b.fox.stage === 3 ? '#ef4444' : '#fef3c7';
+                ctx.font = 'bold 15px Courier New'; ctx.textAlign = 'center';
+                ctx.fillText(b.fox.stage === 3 ? "IT'S ME" : 'OUT OF ORDER', w * 0.16 + 77, h * 0.62 + 30);
             } else {
-                audio.playMonitorFlip(false);
-            }
-            audio.setAmbience(true, false, state.monitorOpen);
-            updateOverlayVisibility();
-        }
-
-        function toggleLeftDoor() {
-            if (state.mode !== 'PLAYING' || state.monitorOpen) return;
-            if (state.leftDoorJammed) {
-                audio.playErrorBeep();
-                return;
-            }
-            state.leftDoorClosed = !state.leftDoorClosed;
-            audio.playDoorSlam();
-        }
-
-        function toggleRightDoor() {
-            if (state.mode !== 'PLAYING' || state.monitorOpen) return;
-            if (state.rightDoorJammed) {
-                audio.playErrorBeep();
-                return;
-            }
-            state.rightDoorClosed = !state.rightDoorClosed;
-            audio.playDoorSlam();
-        }
-
-        function toggleLeftLight() {
-            if (state.mode !== 'PLAYING' || state.monitorOpen) return;
-            if (state.leftDoorJammed) {
-                audio.playErrorBeep();
-                return;
-            }
-            state.leftLightOn = !state.leftLightOn;
-            if (state.leftLightOn) state.rightLightOn = false;
-            audio.setAmbience(true, state.leftLightOn || state.rightLightOn, false);
-        }
-
-        function toggleRightLight() {
-            if (state.mode !== 'PLAYING' || state.monitorOpen) return;
-            if (state.rightDoorJammed) {
-                audio.playErrorBeep();
-                return;
-            }
-            state.rightLightOn = !state.rightLightOn;
-            if (state.rightLightOn) state.leftLightOn = false;
-            audio.setAmbience(true, state.leftLightOn || state.rightLightOn, false);
-        }
-
-        function updateCameraAlertIndicators() {
-            if (!state.monitorOpen) return;
-            const a = state.animatronics;
-            document.querySelectorAll('.cam-btn').forEach(btn => {
-                const camId = btn.getAttribute('data-cam');
-                const hasThreat = a.bear.loc === camId ||
-                                  a.bunny.loc === camId ||
-                                  a.bird.loc === camId ||
-                                  (camId === 'CAM_1C' && a.fox.stage >= 2);
-                btn.classList.toggle('alert', hasThreat);
-            });
-        }
-
-        // Mouse Panning in Office
-        window.addEventListener('mousemove', (e) => {
-            if (state.mode === 'PLAYING' && !state.monitorOpen) {
-                const normX = e.clientX / window.innerWidth;
-                // Deadzone in center, smooth pan near edges
-                if (normX < 0.35) {
-                    state.targetPanX = Math.max(0, (normX / 0.35) * 0.45);
-                } else if (normX > 0.65) {
-                    state.targetPanX = Math.min(1, 0.55 + ((normX - 0.65) / 0.35) * 0.45);
+                const occ = ['bear', 'bunny', 'bird'].filter(k => b[k].loc === c);
+                occ.forEach((who, i) => {
+                    const big = (c === 'CAM_2B' || c === 'CAM_4B');
+                    drawBot(who, w * (0.42 + i * 0.18), big ? h * 0.62 : h * 0.55, big ? h / 360 : h / 480, who === 'bear', false, i % 2 ? 0.1 : -0.1);
+                });
+                if (c === 'CAM_2A' && b.fox.stage === 3 && b.fox.sprint > 0) {
+                    const p = 1 - (b.fox.sprint / 3.2);
+                    drawBot('fox', w * 0.45, h * (0.44 + p * 0.25), (h / 580) * (0.7 + p), false, true, Math.sin(performance.now() * 0.04) * 0.15);
                 }
             }
-        });
-
-        // Mobile / Touch Panning Zones
-        document.getElementById('pan-left').addEventListener('pointerdown', () => { state.targetPanX = 0; });
-        document.getElementById('pan-right').addEventListener('pointerdown', () => { state.targetPanX = 1; });
-
-        // Canvas Click Hitboxes (Doors, Lights, Fredbear Nose Honk)
-        canvas.addEventListener('pointerdown', (e) => {
-            if (state.mode !== 'PLAYING' || state.monitorOpen) return;
-            const rect = canvas.getBoundingClientRect();
-            const cx = e.clientX - rect.left;
-            const cy = e.clientY - rect.top;
-
-            for (const box of officeHitboxes) {
-                if (cx >= box.x && cx <= box.x + box.w && cy >= box.y && cy <= box.y + box.h) {
-                    if (box.id === 'left_door') toggleLeftDoor();
-                    else if (box.id === 'left_light') toggleLeftLight();
-                    else if (box.id === 'right_door') toggleRightDoor();
-                    else if (box.id === 'right_light') toggleRightLight();
-                    else if (box.id === 'nose_honk') audio.playNoseHonk();
-                    break;
-                }
-            }
-        });
-
-        // Monitor Flip Bar Click
-        document.getElementById('monitor-toggle-bar').addEventListener('click', toggleMonitor);
-
-        // Camera Map Buttons
-        document.querySelectorAll('.cam-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const camId = btn.getAttribute('data-cam');
-                if (state.currentCam !== camId) {
-                    state.currentCam = camId;
-                    state.staticFlashTimer = 0.25;
-                    audio.playCameraBlip();
-                    document.querySelectorAll('.cam-btn').forEach(b => b.classList.remove('active'));
-                    btn.classList.add('active');
-                }
-            });
-        });
-
-        // Keyboard Shortcuts
-        window.addEventListener('keydown', (e) => {
-            if (state.mode !== 'PLAYING') return;
-            switch (e.code) {
-                case 'Space':
-                case 'KeyS':
-                case 'ArrowDown':
-                    e.preventDefault();
-                    toggleMonitor();
-                    break;
-                case 'KeyA':
-                    toggleLeftDoor();
-                    break;
-                case 'KeyD':
-                    toggleRightDoor();
-                    break;
-                case 'KeyQ':
-                    toggleLeftLight();
-                    break;
-                case 'KeyE':
-                    toggleRightLight();
-                    break;
-                case 'ArrowLeft':
-                    state.targetPanX = 0;
-                    break;
-                case 'ArrowRight':
-                    state.targetPanX = 1;
-                    break;
-            }
-        });
-
-        // Menu Buttons
-        document.getElementById('btn-new-game').addEventListener('click', () => {
-            saveData.unlockedNight = 1;
-            persistSave();
-            startNight(1, false);
-        });
-
-        document.getElementById('btn-continue').addEventListener('click', () => {
-            startNight(saveData.unlockedNight, false);
-        });
-
-        document.getElementById('btn-night-6').addEventListener('click', () => {
-            startNight(6, false);
-        });
-
-        document.getElementById('btn-custom-night').addEventListener('click', () => {
-            audio.init();
-            document.getElementById('title-screen').classList.add('hidden');
-            document.getElementById('custom-night-screen').classList.remove('hidden');
-        });
-
-        document.getElementById('btn-close-custom').addEventListener('click', () => {
-            document.getElementById('custom-night-screen').classList.add('hidden');
-            document.getElementById('title-screen').classList.remove('hidden');
-        });
-
-        // Custom Night Steppers & Presets
-        function refreshCustomAIUI() {
-            ['bear', 'bunny', 'bird', 'fox'].forEach(key => {
-                document.getElementById(`val-${key}`).textContent = state.customAI[key];
-            });
+            ctx.restore();
         }
 
-        document.querySelectorAll('.step-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const who = btn.getAttribute('data-ai');
-                const delta = Number(btn.getAttribute('data-delta'));
-                state.customAI[who] = Math.max(0, Math.min(20, state.customAI[who] + delta));
-                refreshCustomAIUI();
-            });
-        });
+        // Fast Cached Static Noise & Border
+        if (noiseCanvas) ctx.drawImage(noiseCanvas, (Math.random() * 128) | 0, (Math.random() * 128) | 0, w, h);
+        if (S.flash > 0) { ctx.fillStyle = `rgba(255,255,255,${Math.min(0.85, S.flash * 3)})`; ctx.fillRect(0, 0, w, h); }
+        ctx.strokeStyle = 'rgba(248,250,252,.75)'; ctx.lineWidth = 3; ctx.strokeRect(14, 14, w - 28, h - 28);
+        if (((performance.now() / 550) | 0) % 2 === 0) {
+            ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(42, 42, 8, 0, 6.29); ctx.fill();
+        }
+        ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 18px Courier New'; ctx.textAlign = 'left'; ctx.fillText('REC', 58, 48);
+        ctx.textAlign = 'right'; ctx.fillText(`${c.replace('_', ' ')} - ${CAMS[c]}`, w - 28, h - 355);
+    }
 
-        document.querySelectorAll('.preset-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const parts = btn.getAttribute('data-preset').split(',').map(Number);
-                state.customAI = {
-                    bear: parts[0],
-                    bunny: parts[1],
-                    bird: parts[2],
-                    fox: parts[3]
-                };
-                refreshCustomAIUI();
-            });
-        });
+    function renderHUD() {
+        const w = canvas.width, h = canvas.height;
+        ctx.textAlign = 'right'; ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold clamp(22px,3vw,36px) Courier New';
+        ctx.fillText(`${S.hour === 0 ? 12 : S.hour} AM`, w - 24, 74);
+        ctx.font = 'bold 17px Courier New'; ctx.fillStyle = '#cbd5e1';
+        ctx.fillText(S.custom ? 'CUSTOM NIGHT' : `NIGHT ${S.night}`, w - 24, 98);
 
-        document.getElementById('btn-start-custom').addEventListener('click', () => {
-            startNight(7, true);
-        });
+        ctx.textAlign = 'left'; ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 19px Courier New';
+        ctx.fillText(`POWER LEFT: ${Math.max(0, Math.ceil(S.power))}%`, 24, h - 58);
+        ctx.fillText('USAGE:', 24, h - 26);
+        const cols = ['#22c55e', '#84cc16', '#eab308', '#f97316', '#ef4444'];
+        for (let i = 0; i < 5; i++) {
+            const bx = 98 + i * 22, by = h - 43;
+            if (i < S.usage) { ctx.fillStyle = cols[i]; ctx.fillRect(bx, by, 17, 20); }
+            else { ctx.strokeStyle = '#475569'; ctx.strokeRect(bx, by, 17, 20); }
+        }
+    }
 
-        // Mute & Quit Buttons
-        document.getElementById('btn-mute').addEventListener('click', (e) => {
-            const nextMute = !audio.muted;
-            audio.setMute(nextMute);
-            e.target.textContent = nextMute ? '🔇 AUDIO: OFF' : '🔊 AUDIO: ON';
-            if (!nextMute && state.mode === 'PLAYING') {
-                audio.setAmbience(true, state.leftLightOn || state.rightLightOn, state.monitorOpen);
+    // 5. SIMULATION & AI LOGIC
+    function startNight(n, isCust = false) {
+        SFX.init();
+        Object.assign(S, {
+            night: n, custom: isCust, ai: isCust ? { ...S.customAI } : { ...PRESETS[n] },
+            time: 0, hour: 0, power: 100, usage: 1, pan: 0.5, tPan: 0.5,
+            lDoor: false, rDoor: false, lAnim: 0, rAnim: 0, lLight: false, rLight: false, lJam: false, rJam: false,
+            camOpen: false, cam: 'CAM_1A', flash: 0, mode: 'INTRO', timer: 2.2,
+            bots: {
+                bear: { loc: 'CAM_1A', t: 0, atk: 0 },
+                bunny: { loc: 'CAM_1A', t: 0, atk: 0 },
+                bird: { loc: 'CAM_1A', t: 0, atk: 0 },
+                fox: { stage: 0, t: 0, sprint: 0, knocks: 0, lock: 0 }
             }
         });
+        syncUI();
+    }
 
-        document.getElementById('btn-quit').addEventListener('click', returnToTitle);
+    function updateAI(dt) {
+        const b = S.bots, hb = S.hour >= 4 ? 2 : S.hour >= 2 ? 1 : 0;
+        const lv = k => S.ai[k] > 0 ? Math.min(20, S.ai[k] + hb) : 0;
 
-        // Initialize Title Screen & Start Animation Loop
-        window.onload = function() {
-            refreshTitleMenu();
-            updateOverlayVisibility();
-            lastTime = performance.now();
-            requestAnimationFrame(gameLoop);
-        };
-    })();
-    </script>
+        // Bonnie
+        if (lv('bunny') > 0) {
+            b.bunny.t += dt;
+            if (b.bunny.t >= 4.97) {
+                b.bunny.t = 0;
+                if (Math.ceil(Math.random() * 20) <= lv('bunny')) {
+                    const m = { CAM_1A: ['CAM_1B', 'CAM_5'], CAM_1B: ['CAM_5', 'CAM_2A'], CAM_5: ['CAM_1B', 'CAM_2A'], CAM_2A: ['CAM_3', 'CAM_2B'], CAM_3: ['CAM_2A', 'LEFT_DOOR'], CAM_2B: ['LEFT_DOOR'] };
+                    const c = m[b.bunny.loc];
+                    if (c) {
+                        if (S.camOpen && (S.cam === b.bunny.loc)) S.flash = 0.22;
+                        b.bunny.loc = c[(Math.random() * c.length) | 0]; b.bunny.atk = 0; SFX.steps();
+                        if (S.camOpen && (S.cam === b.bunny.loc)) S.flash = 0.22;
+                    }
+                }
+            }
+            if (b.bunny.loc === 'LEFT_DOOR') {
+                b.bunny.atk += dt;
+                if (b.bunny.atk >= 4.8) {
+                    if (S.lDoor) { b.bunny.loc = 'CAM_1B'; b.bunny.atk = 0; SFX.steps(); }
+                    else { S.lJam = true; S.lLight = false; if (!S.camOpen || b.bunny.atk >= 8.8) scare('bunny'); }
+                }
+            }
+        }
+
+        // Chica
+        if (lv('bird') > 0) {
+            b.bird.t += dt;
+            if (b.bird.t >= 4.98) {
+                b.bird.t = 0;
+                if (Math.ceil(Math.random() * 20) <= lv('bird')) {
+                    const m = { CAM_1A: ['CAM_1B'], CAM_1B: ['CAM_6', 'CAM_4A'], CAM_6: ['CAM_4A', 'CAM_1B'], CAM_4A: ['CAM_4B'], CAM_4B: ['RIGHT_DOOR'] };
+                    const c = m[b.bird.loc];
+                    if (c) {
+                        if (S.camOpen && S.cam === b.bird.loc) S.flash = 0.22;
+                        b.bird.loc = c[(Math.random() * c.length) | 0]; b.bird.atk = 0;
+                        b.bird.loc === 'CAM_6' ? SFX.pots() : SFX.steps();
+                        if (S.camOpen && S.cam === b.bird.loc) S.flash = 0.22;
+                    }
+                }
+            }
+            if (b.bird.loc === 'RIGHT_DOOR') {
+                b.bird.atk += dt;
+                if (b.bird.atk >= 4.8) {
+                    if (S.rDoor) { b.bird.loc = 'CAM_1B'; b.bird.atk = 0; SFX.steps(); }
+                    else { S.rJam = true; S.rLight = false; if (!S.camOpen || b.bird.atk >= 8.8) scare('bird'); }
+                }
+            }
+        }
+
+        // Fredbear
+        if (lv('bear') > 0) {
+            b.bear.t += dt;
+            if (b.bear.t >= 3.85) {
+                b.bear.t = 0;
+                const watched = S.camOpen && S.cam === b.bear.loc;
+                if (!watched && Math.ceil(Math.random() * 20) <= lv('bear')) {
+                    if (!(b.bear.loc === 'CAM_1A' && (b.bunny.loc === 'CAM_1A' || b.bird.loc === 'CAM_1A'))) {
+                        const ord = ['CAM_1A', 'CAM_1B', 'CAM_4A', 'CAM_4B', 'RIGHT_DOOR'];
+                        const idx = ord.indexOf(b.bear.loc);
+                        if (idx >= 0 && idx < ord.length - 1) { b.bear.loc = ord[idx + 1]; b.bear.atk = 0; SFX.laugh(); }
+                    }
+                }
+            }
+            if (b.bear.loc === 'RIGHT_DOOR') {
+                b.bear.atk += dt;
+                if (b.bear.atk >= 3.5) {
+                    if (S.rDoor) { b.bear.loc = 'CAM_4A'; b.bear.atk = 0; }
+                    else scare('bear');
+                }
+            }
+        }
+
+        // Foxy
+        if (lv('fox') > 0) {
+            if (S.camOpen) b.fox.lock = 1.5; else if (b.fox.lock > 0) b.fox.lock -= dt;
+            if (b.fox.stage < 3) {
+                b.fox.t += dt;
+                if (b.fox.t >= 5.01) {
+                    b.fox.t = 0;
+                    if (b.fox.lock <= 0 && Math.ceil(Math.random() * 20) <= lv('fox')) {
+                        b.fox.stage++;
+                        if (S.camOpen && S.cam === 'CAM_1C') S.flash = 0.25;
+                        if (b.fox.stage === 3) b.fox.sprint = 15.0;
+                    }
+                }
+            } else {
+                if (S.camOpen && S.cam === 'CAM_2A' && b.fox.sprint > 3.2) { b.fox.sprint = 3.2; SFX.steps(); }
+                b.fox.sprint -= dt;
+                if (b.fox.sprint <= 0) {
+                    if (S.lDoor) {
+                        SFX.knock();
+                        S.power = Math.max(0, S.power - (1 + b.fox.knocks++ * 5));
+                        b.fox.stage = Math.random() < 0.5 ? 0 : 1; b.fox.t = 0;
+                    } else scare('fox');
+                }
+            }
+        }
+    }
+
+    function scare(who) {
+        if (S.mode === 'SCARE' || S.mode === '6AM') return;
+        S.mode = 'SCARE'; S.scareWho = who; S.timer = 1.4; S.camOpen = false;
+        SFX.amb(false, false, false); SFX.jumpscare(); syncUI();
+    }
+
+    function win6AM() {
+        S.mode = '6AM'; S.sixAnim = 0; S.timer = 5.2; S.camOpen = false;
+        SFX.amb(false, false, false); SFX.chime6AM(); syncUI();
+        if (!S.custom) {
+            if (S.night < 5 && save.unlocked <= S.night) save.unlocked = S.night + 1;
+            if (S.night === 5 && save.stars < 1) save.stars = 1;
+            if (S.night === 6 && save.stars < 2) save.stars = 2;
+            persist();
+        } else if (S.customAI.bear === 20 && S.customAI.bunny === 20 && S.customAI.bird === 20 && S.customAI.fox === 20) {
+            save.stars = 3; persist();
+        }
+    }
+
+    // 6. MAIN LOOP
+    let last = performance.now();
+    function loop(now) {
+        requestAnimationFrame(loop);
+        const dt = Math.min(0.1, (now - last) / 1000);
+        last = now;
+        const w = canvas.width, h = canvas.height;
+
+        if (S.mode === 'TITLE') {
+            ctx.fillStyle = '#050507'; ctx.fillRect(0, 0, w, h);
+            drawBot('bear', w * 0.72 + (Math.random() < 0.05 ? (Math.random() - 0.5) * 16 : 0), h * 0.55, h / 320, Math.random() > 0.12, false, Math.random() < 0.08 ? (Math.random() - 0.5) * 0.24 : 0);
+        } else if (S.mode === 'INTRO') {
+            ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h);
+            ctx.fillStyle = '#f8fafc'; ctx.textAlign = 'center'; ctx.font = 'bold 38px Courier New';
+            ctx.fillText('12:00 AM', w / 2, h * 0.45);
+            ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 26px Courier New';
+            ctx.fillText(S.custom ? 'Custom Night' : `Night ${S.night}`, w / 2, h * 0.53);
+            if ((S.timer -= dt) <= 0) { S.mode = 'PLAY'; SFX.amb(true, false, false); syncUI(); }
+        } else if (S.mode === 'PLAY') {
+            S.time += dt;
+            const nh = Math.floor(S.time / HOUR_SEC);
+            if (nh > S.hour) { S.hour = nh; if (S.hour >= 6) { win6AM(); return; } }
+
+            S.usage = 1 + (S.lDoor ? 1 : 0) + (S.rDoor ? 1 : 0) + (S.lLight || S.rLight ? 1 : 0) + (S.camOpen ? 1 : 0);
+            S.power -= 0.145 * Math.pow(S.usage, 1.38) * dt;
+            if (S.power <= 0) {
+                S.power = 0; S.mode = 'OUT'; S.outStage = 0; S.timer = 3 + Math.random() * 2.5;
+                S.lDoor = S.rDoor = S.lLight = S.rLight = S.camOpen = false;
+                SFX.amb(false, false, false); SFX.powerDown(); syncUI(); return;
+            }
+
+            S.pan += (S.tPan - S.pan) * Math.min(1, dt * 9);
+            S.lAnim += ((S.lDoor ? 1 : 0) - S.lAnim) * Math.min(1, dt * 14);
+            S.rAnim += ((S.rDoor ? 1 : 0) - S.rAnim) * Math.min(1, dt * 14);
+            S.fan += dt * 26;
+            if (S.flash > 0) S.flash = Math.max(0, S.flash - dt);
+
+            updateAI(dt);
+            if (S.camOpen) {
+                document.querySelectorAll('.cbtn').forEach(el => {
+                    const id = el.dataset.cam, b = S.bots;
+                    el.classList.toggle('alert', b.bear.loc === id || b.bunny.loc === id || b.bird.loc === id || (id === 'CAM_1C' && b.fox.stage >= 2));
+                });
+                renderCam();
+            } else renderOffice();
+            renderHUD();
+        } else if (S.mode === 'OUT') {
+            S.time += dt;
+            if (Math.floor(S.time / HOUR_SEC) >= 6) { win6AM(); return; }
+            ctx.fillStyle = '#020203'; ctx.fillRect(0, 0, w, h);
+            if (S.outStage === 1 && Math.sin(now * 0.025) > -0.2) drawBot('bear', w * 0.22, h * 0.52, h / 460, true, false, 0);
+            if ((S.timer -= dt) <= 0) {
+                if (S.outStage === 0) { S.outStage = 1; S.timer = 5 + Math.random() * 4; SFX.startBox(); }
+                else if (S.outStage === 1) { S.outStage = 2; S.timer = 1.8 + Math.random() * 1.8; SFX.stopBox(); }
+                else scare('bear');
+            }
+        } else if (S.mode === 'SCARE') {
+            ctx.fillStyle = (((now / 45) | 0) % 2 === 0) ? '#450a0a' : '#030305'; ctx.fillRect(0, 0, w, h);
+            drawBot(S.scareWho, w / 2 + (Math.random() - 0.5) * 44, h * 0.58 + (Math.random() - 0.5) * 44, (h / 230) + Math.sin(now * 0.06) * 0.22, false, true, (Math.random() - 0.5) * 0.24);
+            if ((S.timer -= dt) <= 0) { S.mode = 'OVER'; S.timer = 3.0; }
+        } else if (S.mode === '6AM') {
+            S.sixAnim += dt; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h);
+            const p = Math.min(1, S.sixAnim / 2.2), off = p * 64;
+            ctx.save(); ctx.beginPath(); ctx.rect(w / 2 - 160, h * 0.4, 320, 64); ctx.clip();
+            ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 52px Courier New'; ctx.textAlign = 'center';
+            ctx.fillText('5 AM', w / 2, h * 0.4 + 48 - off); ctx.fillText('6 AM', w / 2, h * 0.4 + 112 - off);
+            ctx.restore();
+            if (p >= 1) { ctx.fillStyle = '#fbbf24'; ctx.font = '20px Courier New'; ctx.textAlign = 'center'; ctx.fillText('SHIFT COMPLETE - SURVIVED UNTIL DAWN', w / 2, h * 0.58); }
+            if ((S.timer -= dt) <= 0) toTitle();
+        } else if (S.mode === 'OVER') {
+            ctx.fillStyle = '#050507'; ctx.fillRect(0, 0, w, h);
+            if (noiseCanvas) ctx.drawImage(noiseCanvas, 0, 0, w, h);
+            ctx.fillStyle = '#dc2626'; ctx.font = 'bold 52px Courier New'; ctx.textAlign = 'center';
+            ctx.fillText('GAME OVER', w / 2, h * 0.48);
+            if ((S.timer -= dt) <= 0) toTitle();
+        }
+
+        // Fast Cached CRT Scanlines
+        if (scanPattern) { ctx.fillStyle = scanPattern; ctx.fillRect(0, 0, w, h); }
+    }
+
+    // 7. INPUT & UI CONTROLS
+    const $ = id => document.getElementById(id);
+    function syncUI() {
+        $('title-ui').classList.toggle('hidden', S.mode !== 'TITLE');
+        $('cust-ui').classList.add('hidden');
+        const play = S.mode === 'PLAY';
+        $('mon-bar').classList.toggle('hidden', !play);
+        $('btn-quit').classList.toggle('hidden', S.mode === 'TITLE');
+        $('cctv-ui').classList.toggle('hidden', !(play && S.camOpen));
+        $('pan-l').classList.toggle('hidden', !(play && !S.camOpen));
+        $('pan-r').classList.toggle('hidden', !(play && !S.camOpen));
+        $('mon-txt').textContent = S.camOpen ? 'v LOWER SECURITY MONITOR [SPACE / S] v' : '^ OPEN SECURITY MONITOR [SPACE / S] ^';
+        if (S.mode === 'TITLE') {
+            $('cont-lbl').textContent = `NIGHT ${save.unlocked}`;
+            $('stars').textContent = '*'.repeat(save.stars);
+        }
+    }
+
+    function toTitle() { S.mode = 'TITLE'; SFX.amb(false, false, false); SFX.stopBox(); syncUI(); }
+    function toggleCam() {
+        if (S.mode !== 'PLAY') return;
+        S.camOpen = !S.camOpen;
+        if (S.camOpen) { S.lLight = S.rLight = false; S.flash = 0.25; SFX.flip(true); }
+        else SFX.flip(false);
+        SFX.amb(true, false, S.camOpen); syncUI();
+    }
+    const togLD = () => { if (S.mode === 'PLAY' && !S.camOpen) S.lJam ? SFX.err() : (S.lDoor = !S.lDoor, SFX.door()); };
+    const togRD = () => { if (S.mode === 'PLAY' && !S.camOpen) S.rJam ? SFX.err() : (S.rDoor = !S.rDoor, SFX.door()); };
+    const togLL = () => { if (S.mode === 'PLAY' && !S.camOpen) S.lJam ? SFX.err() : (S.lLight = !S.lLight, S.rLight = false, SFX.amb(true, S.lLight, false)); };
+    const togRL = () => { if (S.mode === 'PLAY' && !S.camOpen) S.rJam ? SFX.err() : (S.rLight = !S.rLight, S.lLight = false, SFX.amb(true, S.rLight, false)); };
+
+    window.addEventListener('mousemove', e => {
+        if (S.mode === 'PLAY' && !S.camOpen) {
+            const nx = e.clientX / window.innerWidth;
+            if (nx < 0.35) S.tPan = Math.max(0, (nx / 0.35) * 0.45);
+            else if (nx > 0.65) S.tPan = Math.min(1, 0.55 + ((nx - 0.65) / 0.35) * 0.45);
+        }
+    });
+    $('pan-l').onpointerdown = () => S.tPan = 0;
+    $('pan-r').onpointerdown = () => S.tPan = 1;
+
+    canvas.addEventListener('pointerdown', e => {
+        if (S.mode !== 'PLAY' || S.camOpen) return;
+        const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+        for (const b of hitboxes) {
+            if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
+                if (b.id === 'ld') togLD(); else if (b.id === 'll') togLL();
+                else if (b.id === 'rd') togRD(); else if (b.id === 'rl') togRL();
+                else if (b.id === 'honk') SFX.honk();
+                break;
+            }
+        }
+    });
+
+    $('mon-bar').onclick = toggleCam;
+    document.querySelectorAll('.cbtn').forEach(b => b.onclick = () => {
+        if (S.cam !== b.dataset.cam) {
+            S.cam = b.dataset.cam; S.flash = 0.24; SFX.blip();
+            document.querySelectorAll('.cbtn').forEach(x => x.classList.remove('active'));
+            b.classList.add('active');
+        }
+    });
+
+    window.addEventListener('keydown', e => {
+        if (S.mode !== 'PLAY') return;
+        if (e.code === 'Space' || e.code === 'KeyS' || e.code === 'ArrowDown') { e.preventDefault(); toggleCam(); }
+        else if (e.code === 'KeyA') togLD(); else if (e.code === 'KeyD') togRD();
+        else if (e.code === 'KeyQ') togLL(); else if (e.code === 'KeyE') togRL();
+        else if (e.code === 'ArrowLeft') S.tPan = 0; else if (e.code === 'ArrowRight') S.tPan = 1;
+    });
+
+    $('btn-new').onclick = () => { save.unlocked = 1; persist(); startNight(1, false); };
+    $('btn-cont').onclick = () => startNight(save.unlocked, false);
+    $('btn-n6').onclick = () => startNight(6, false);
+    $('btn-cust').onclick = () => { SFX.init(); $('title-ui').classList.add('hidden'); $('cust-ui').classList.remove('hidden'); };
+    $('btn-back').onclick = () => { $('cust-ui').classList.add('hidden'); $('title-ui').classList.remove('hidden'); };
+    $('btn-go-cust').onclick = () => startNight(7, true);
+    $('btn-quit').onclick = toTitle;
+    $('btn-mute').onclick = e => {
+        SFX.muted = !SFX.muted;
+        e.target.textContent = SFX.muted ? 'AUDIO: OFF' : 'AUDIO: ON';
+        if (SFX.muted) { SFX.amb(false, false, false); SFX.stopBox(); }
+        else if (S.mode === 'PLAY') SFX.amb(true, S.lLight || S.rLight, S.camOpen);
+    };
+
+    const syncAI = () => ['bear', 'bunny', 'bird', 'fox'].forEach(k => $(`v-${k}`).textContent = S.customAI[k]);
+    document.querySelectorAll('.sbtn').forEach(b => b.onclick = () => {
+        const k = b.dataset.ai; S.customAI[k] = Math.max(0, Math.min(20, S.customAI[k] + Number(b.dataset.d))); syncAI();
+    });
+    document.querySelectorAll('.pbtn').forEach(b => b.onclick = () => {
+        const p = b.dataset.p.split(',').map(Number);
+        S.customAI = { bear: p[0], bunny: p[1], bird: p[2], fox: p[3] }; syncAI();
+    });
+
+    syncUI();
+    requestAnimationFrame(loop);
+})();
+</script>
 </body>
 </html>
